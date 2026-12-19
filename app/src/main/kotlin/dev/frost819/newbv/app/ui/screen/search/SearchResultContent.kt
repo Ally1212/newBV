@@ -48,6 +48,7 @@ import androidx.tv.material3.Text
 import dev.frost819.newbv.app.ui.component.ListFooterTip
 import dev.frost819.newbv.app.ui.component.TopNav
 import dev.frost819.newbv.app.ui.component.TopNavItem
+import dev.frost819.newbv.app.ui.component.VIDEO_GRID_COLUMNS
 import dev.frost819.newbv.app.ui.component.focusSaverItem
 import dev.frost819.newbv.app.ui.component.livecard.LiveRoomCard
 import dev.frost819.newbv.app.ui.component.livecard.LiveRoomCardData
@@ -86,7 +87,7 @@ private val searchTypeLabels =
 
 private val searchTypeColumns =
     mapOf(
-        SearchType.Video to 4,
+        SearchType.Video to VIDEO_GRID_COLUMNS,
         SearchType.MediaBangumi to 6,
         SearchType.MediaFt to 6,
         SearchType.BiliUser to 5,

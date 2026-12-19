@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -48,7 +49,7 @@ private const val SHIMMER_PHASE_STEP = 0.07f
  * 深浅主题下都能保持可见但不刺眼；相邻块带相位差，扫光沿网格斜向流动。
  *
  * @param modifier 修饰符。
- * @param columns 列数，需与真实网格一致（首页为 4 列）。
+ * @param columns 列数，需与真实网格一致（视频网格为 [VIDEO_GRID_COLUMNS] 列）。
  * @param rows 占位行数，默认 3 行；第三行会被容器裁切，接近真实列表的观感。
  * @param contentPadding 网格内边距，需与真实网格一致。
  * @param horizontalSpacing 列间距。
@@ -57,7 +58,7 @@ private const val SHIMMER_PHASE_STEP = 0.07f
 @Composable
 fun VideoGridSkeleton(
     modifier: Modifier = Modifier,
-    columns: Int = 4,
+    columns: Int = VIDEO_GRID_COLUMNS,
     rows: Int = 3,
     contentPadding: PaddingValues = PaddingValues(24.dp),
     horizontalSpacing: Dp = 24.dp,
@@ -88,12 +89,12 @@ fun VideoGridSkeleton(
     ) {
         repeat(rows) { row ->
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag(videoSkeletonRowTag(row)),
                 horizontalArrangement = Arrangement.spacedBy(horizontalSpacing),
             ) {
                 repeat(columns) { column ->
                     SkeletonVideoCard(
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).testTag(videoSkeletonCellTag(row, column)),
                         highlight = highlight,
                         shimmerProgress = shimmerProgress,
                         phase = (row * columns + column) * SHIMMER_PHASE_STEP,
@@ -103,6 +104,13 @@ fun VideoGridSkeleton(
         }
     }
 }
+
+internal fun videoSkeletonRowTag(row: Int): String = "video-grid-skeleton-row-$row"
+
+internal fun videoSkeletonCellTag(
+    row: Int,
+    column: Int,
+): String = "video-grid-skeleton-cell-$row-$column"
 
 /**
  * 单个视频卡片的骨架占位。

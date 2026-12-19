@@ -2,10 +2,14 @@ package dev.frost819.newbv.app.ui.component
 
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,5 +34,22 @@ class VideoGridSkeletonTest {
         }
 
         composeRule.onNodeWithTag("skeleton").assertIsDisplayed()
+    }
+
+    @Test
+    fun defaultGrid_laysOutThreeVideoCardsPerRow() {
+        composeRule.setContent {
+            dev.frost819.newbv.core.theme.BVTheme {
+                VideoGridSkeleton(rows = 1)
+            }
+        }
+
+        composeRule.onNodeWithTag(videoSkeletonRowTag(0)).onChildren().assertCountEquals(3)
+        val bounds =
+            (0 until VIDEO_GRID_COLUMNS).map { column ->
+                composeRule.onNodeWithTag(videoSkeletonCellTag(0, column)).getUnclippedBoundsInRoot()
+            }
+        assertThat(bounds.map { it.top }.distinct()).hasSize(1)
+        assertThat(bounds.zipWithNext().all { (left, right) -> left.right <= right.left }).isTrue()
     }
 }
