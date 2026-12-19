@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#FFFFFF</color>
-    <color name="ic_banner_background">#FFFFFF</color>
+    <!-- 应用图标底色：取自图标背景蓝，作为自适应图标背景层与启动画面底色。 -->
+    <color name="ic_launcher_background">#0089FF</color>
 </resources>

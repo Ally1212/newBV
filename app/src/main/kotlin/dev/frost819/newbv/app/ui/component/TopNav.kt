@@ -1,6 +1,9 @@
 package dev.frost819.newbv.app.ui.component
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -110,13 +113,36 @@ private fun TabRowScope.NavItemTab(
     // 统一使用品牌青绿作为 TopNav 强调色，避免各页面颜色不一致
     val accentColor = MaterialTheme.colorScheme.secondary
     var hasFocus by remember { mutableStateOf(false) }
-    val containerColor =
-        if (selected) {
-            accentColor.copy(alpha = if (hasFocus) 0.24f else 0.14f)
-        } else {
-            Color.Transparent
-        }
-    val borderColor = if (hasFocus) accentColor else Color.Transparent
+    // 颜色走 120ms 补间：D-Pad 左右移动焦点时胶囊底不会瞬移。
+    // 不做缩放——全项目统一「焦点只用颜色/描边表达」，避免与卡片描边风格混搭。
+    val containerColor by
+        animateColorAsState(
+            targetValue =
+                if (selected) {
+                    accentColor.copy(alpha = if (hasFocus) 0.24f else 0.14f)
+                } else {
+                    Color.Transparent
+                },
+            animationSpec = tween(durationMillis = 120, easing = LinearOutSlowInEasing),
+            label = "top-nav-container",
+        )
+    val borderColor by
+        animateColorAsState(
+            targetValue = if (hasFocus) accentColor else Color.Transparent,
+            animationSpec = tween(durationMillis = 120, easing = LinearOutSlowInEasing),
+            label = "top-nav-border",
+        )
+    val textColor by
+        animateColorAsState(
+            targetValue =
+                if (selected) {
+                    accentColor
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            animationSpec = tween(durationMillis = 120, easing = LinearOutSlowInEasing),
+            label = "top-nav-text",
+        )
     Tab(
         modifier =
             modifier
@@ -140,7 +166,7 @@ private fun TabRowScope.NavItemTab(
         ) {
             Text(
                 text = topNavItem.displayName,
-                color = if (selected) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                color = textColor,
                 style = MaterialTheme.typography.labelLarge,
             )
         }

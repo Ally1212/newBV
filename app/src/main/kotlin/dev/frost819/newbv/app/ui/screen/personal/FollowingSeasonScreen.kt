@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material.icons.Icons
@@ -60,6 +61,7 @@ import kotlinx.coroutines.flow.filter
  * @param viewModel 个人页 ViewModel。
  * @param navController 导航控制器。
  * @param focusSaver 焦点恢复器（由 MainScreen 共享传入）。
+ * @param gridState 网格滚动状态（由 [PersonalContent] 上提持有，切 Tab 回来保持位置）。
  */
 @Composable
 fun FollowingSeasonScreen(
@@ -67,9 +69,9 @@ fun FollowingSeasonScreen(
     viewModel: PersonalViewModel,
     navController: NavController,
     focusSaver: FocusSaver,
+    gridState: LazyGridState = rememberLazyGridState(),
 ) {
     val state by viewModel.uiState.collectAsState()
-    val gridState = rememberLazyGridState()
     var showFilter by remember { mutableStateOf(false) }
 
     if (state.followingSeasons.isEmpty() && !state.followingLoading && !state.followingError) {

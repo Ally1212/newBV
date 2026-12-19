@@ -392,10 +392,15 @@ object Prefs {
         restore = { LeftNaviItem.fromOrdinal(it) },
     )
 
-    /** 首页置顶 Tab。 */
+    /**
+     * 首页置顶 Tab。
+     *
+     * 默认推荐：动态需要登录才有内容，未登录时整屏只有「请先登录」，
+     * 作为冷启动首屏不合适。
+     */
     var firstHomeTopNavItem by pref(
         PrefKeys.firstHomeTopNavItem,
-        HomeTopNavItem.Dynamics,
+        HomeTopNavItem.Recommend,
         save = { it.code },
         restore = { HomeTopNavItem.fromCode(it) },
     )

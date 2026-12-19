@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
@@ -43,6 +44,7 @@ import kotlinx.coroutines.flow.filter
  * @param viewModel 个人页 ViewModel。
  * @param navController 导航控制器。
  * @param focusSaver 焦点恢复器（由 MainScreen 共享传入）。
+ * @param gridState 网格滚动状态（由 [PersonalContent] 上提持有，切 Tab 回来保持位置）。
  */
 @Composable
 fun HistoryScreen(
@@ -50,9 +52,9 @@ fun HistoryScreen(
     viewModel: PersonalViewModel,
     navController: NavController,
     focusSaver: FocusSaver,
+    gridState: LazyGridState = rememberLazyGridState(),
 ) {
     val state by viewModel.uiState.collectAsState()
-    val gridState = rememberLazyGridState()
     val watchLaterViewModel: WatchLaterViewModel = hiltViewModel()
 
     CollectWatchLaterEffects(watchLaterViewModel)

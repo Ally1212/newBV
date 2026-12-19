@@ -94,8 +94,18 @@ fun ListFooterTip(
 
     when {
         isLoading -> {
+            // 列表已有数据（分页加载）时只占一行高度：否则 footer 会撑满整个视口，
+            // 把列表底部刷成一大片空白。列表为空时保持居中，兼容未接骨架屏的页面。
             Box(
-                modifier = modifier.fillMaxSize(),
+                modifier =
+                    modifier
+                        .then(
+                            if (itemsIsEmpty) {
+                                Modifier.fillMaxSize()
+                            } else {
+                                Modifier.fillMaxWidth().padding(vertical = 24.dp)
+                            },
+                        ),
                 contentAlignment = Alignment.Center,
             ) {
                 LoadingTip()
@@ -122,7 +132,15 @@ fun ListFooterTip(
 
         isError -> {
             Box(
-                modifier = modifier.fillMaxSize(),
+                modifier =
+                    modifier
+                        .then(
+                            if (itemsIsEmpty) {
+                                Modifier.fillMaxSize()
+                            } else {
+                                Modifier.fillMaxWidth().padding(vertical = 24.dp)
+                            },
+                        ),
                 contentAlignment = Alignment.Center,
             ) {
                 ErrorTip()

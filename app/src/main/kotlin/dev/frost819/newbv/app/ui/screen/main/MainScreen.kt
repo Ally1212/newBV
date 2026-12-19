@@ -2,11 +2,6 @@ package dev.frost819.newbv.app.ui.screen.main
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -37,6 +33,7 @@ import androidx.tv.material3.rememberDrawerState
 import dev.frost819.newbv.app.ui.component.rememberDoublePressExit
 import dev.frost819.newbv.app.ui.component.rememberFocusSaver
 import dev.frost819.newbv.app.ui.component.user.UserPanel
+import dev.frost819.newbv.app.ui.component.verticalPush
 import dev.frost819.newbv.app.ui.navigation.navigateToVideoById
 import dev.frost819.newbv.app.ui.screen.home.HomeContent
 import dev.frost819.newbv.app.viewmodel.user.UserViewModel
@@ -127,19 +124,17 @@ fun MainScreen(
         },
         drawerState = drawerState,
     ) {
-        Box(modifier = Modifier) {
+        Box(modifier = Modifier.clipToBounds()) {
             AnimatedContent(
                 targetState = selectedDrawerItem,
                 label = "main-animated-content",
                 transitionSpec = {
-                    val coefficient = 20
-                    if (targetState.ordinal < initialState.ordinal) {
-                        fadeIn() + slideInVertically { -it / coefficient } togetherWith
-                            fadeOut() + slideOutVertically { it / coefficient }
-                    } else {
-                        fadeIn() + slideInVertically { it / coefficient } togetherWith
-                            fadeOut() + slideOutVertically { -it / coefficient }
-                    }
+                    // 与首页子 Tab 同一套推屏（见 verticalPush 的注释）。
+                    // 方向跟随左侧栏的展示顺序——顺序已与枚举 ordinal 解耦。
+                    val forward =
+                        LeftNaviDisplayOrder.indexOf(targetState) >=
+                            LeftNaviDisplayOrder.indexOf(initialState)
+                    verticalPush(forward = forward)
                 },
             ) { screen ->
                 when (screen) {

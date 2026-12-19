@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
@@ -23,6 +24,7 @@ import androidx.tv.material3.Text
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.ListFooterTip
 import dev.frost819.newbv.app.ui.component.TvLazyVerticalGrid
+import dev.frost819.newbv.app.ui.component.VideoGridSkeleton
 import dev.frost819.newbv.app.ui.component.focusSaverItem
 import dev.frost819.newbv.app.ui.component.videocard.SmallVideoCard
 import dev.frost819.newbv.app.ui.component.videocard.VideoCardData
@@ -41,6 +43,10 @@ import kotlinx.coroutines.flow.filter
  *
  * 需要登录，未登录时显示"请先登录"提示。
  * 4 列网格 + 无限滚动。
+ *
+ * 首屏无数据且未出错时显示 [VideoGridSkeleton]，数据到达后网格淡入。
+ *
+ * @param gridState 网格滚动状态（由 HomeContent 持有，切 Tab 后仍保留位置）。
  */
 @Composable
 fun DynamicsScreen(
@@ -48,6 +54,7 @@ fun DynamicsScreen(
     viewModel: HomeViewModel,
     navController: NavController,
     focusSaver: FocusSaver,
+    gridState: LazyGridState = rememberLazyGridState(),
 ) {
     val state by viewModel.uiState.collectAsState()
 
@@ -65,7 +72,6 @@ fun DynamicsScreen(
         return
     }
 
-    val gridState = rememberLazyGridState()
     val watchLaterViewModel: WatchLaterViewModel = hiltViewModel()
 
     CollectWatchLaterEffects(watchLaterViewModel)
@@ -81,6 +87,24 @@ fun DynamicsScreen(
             }.collect {
                 viewModel.loadDynamic()
             }
+    }
+
+    // 骨架屏期间网格不参与组合，原先靠「footer item 进入可见区域」触发的首次
+    // 加载不再生效，这里显式补一次；已加载过则直接跳过，避免切回时多拉一页。
+    LaunchedEffect(Unit) {
+        if (state.dynamicItems.isEmpty() && !state.dynamicLoading && !state.dynamicError) {
+            viewModel.loadDynamic()
+        }
+    }
+
+    // 首屏加载用骨架屏替代整屏「加载中…」，出错时仍交给网格内的 footer 显示重试。
+    if (state.dynamicItems.isEmpty() && !state.dynamicError) {
+        VideoGridSkeleton(
+            modifier = modifier,
+            columns = 4,
+            contentPadding = PaddingValues(24.dp),
+        )
+        return
     }
 
     TvLazyVerticalGrid(

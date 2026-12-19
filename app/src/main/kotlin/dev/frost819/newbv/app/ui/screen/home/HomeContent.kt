@@ -1,13 +1,9 @@
 package dev.frost819.newbv.app.ui.screen.home
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -16,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -29,6 +26,7 @@ import androidx.navigation.NavController
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.HomeTabItem
 import dev.frost819.newbv.app.ui.component.TopNav
+import dev.frost819.newbv.app.ui.component.horizontalPush
 import dev.frost819.newbv.app.viewmodel.home.HomeViewModel
 import dev.frost819.newbv.data.datastore.HomeTopNavItem
 import dev.frost819.newbv.data.datastore.Prefs
@@ -55,6 +53,12 @@ fun HomeContent(
     var selectedTab by rememberSaveable { mutableStateOf(firstTab) }
     var focusOnContent by remember { mutableStateOf(false) }
     val uiState by viewModel.uiState.collectAsState()
+
+    // 三个子 Tab 的网格滚动状态上提到这里：AnimatedContent 切换时会销毁子树，
+    // 留在子页里的 rememberLazyGridState 会随之丢失，回来时列表跳回顶部。
+    val recommendGridState = rememberLazyGridState()
+    val popularGridState = rememberLazyGridState()
+    val dynamicsGridState = rememberLazyGridState()
 
     val reorderedItems =
         remember {
@@ -92,6 +96,7 @@ fun HomeContent(
             modifier =
                 Modifier
                     .padding(innerPadding)
+                    .clipToBounds()
                     .onFocusChanged { focusOnContent = it.hasFocus }
                     .onPreviewKeyEvent { event ->
                         if (event.key == Key.Menu && event.type == KeyEventType.KeyUp) {
@@ -106,16 +111,11 @@ fun HomeContent(
                 targetState = selectedTab,
                 label = "home-animated-content",
                 transitionSpec = {
-                    val coefficient = 10
-                    if (reorderedItems.indexOf(HomeTabItem(targetState)) <
-                        reorderedItems.indexOf(HomeTabItem(initialState))
-                    ) {
-                        fadeIn() + slideInHorizontally { -it / coefficient } togetherWith
-                            fadeOut() + slideOutHorizontally { it / coefficient }
-                    } else {
-                        fadeIn() + slideInHorizontally { it / coefficient } togetherWith
-                            fadeOut() + slideOutHorizontally { -it / coefficient }
-                    }
+                    // 方向跟随 Tab 排列顺序；推屏过渡本身见 horizontalPush 的注释。
+                    val forward =
+                        reorderedItems.indexOf(HomeTabItem(targetState)) >
+                            reorderedItems.indexOf(HomeTabItem(initialState))
+                    horizontalPush(forward = forward)
                 },
             ) { screen ->
                 when (screen) {
@@ -124,18 +124,21 @@ fun HomeContent(
                             viewModel = viewModel,
                             navController = navController,
                             focusSaver = focusSaver,
+                            gridState = recommendGridState,
                         )
                     HomeTopNavItem.Popular ->
                         PopularScreen(
                             viewModel = viewModel,
                             navController = navController,
                             focusSaver = focusSaver,
+                            gridState = popularGridState,
                         )
                     HomeTopNavItem.Dynamics ->
                         DynamicsScreen(
                             viewModel = viewModel,
                             navController = navController,
                             focusSaver = focusSaver,
+                            gridState = dynamicsGridState,
                         )
                 }
             }
