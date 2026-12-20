@@ -2,7 +2,7 @@
 
 <img src="app/src/main/res/drawable/ic_banner.webp" style="border-radius: 24px; margin-top: 32px;"/>
 
-# 蓝映
+# Bevy
 
 **面向 Android TV 的哔哩哔哩第三方客户端**
 
@@ -13,7 +13,7 @@
 
 ## 项目基础
 
-蓝映基于 [BV](https://github.com/aaa1115910/bv) 改造，使用 Kotlin、Jetpack Compose、Navigation-Compose、Hilt 和 Media3，面向电视遥控器与触屏双模式设计。
+Bevy（读作 BEH-vee）基于 [BV](https://github.com/aaa1115910/bv) 改造，使用 Kotlin、Jetpack Compose、Navigation-Compose、Hilt 和 Media3，面向电视遥控器与触屏双模式设计。
 
 项目保留 BV 的核心数据与播放能力，并重构了应用架构和电视端交互。原版 BV 代码保留在 `bv-feature` 分支。
 
