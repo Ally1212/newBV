@@ -73,14 +73,14 @@ class ListFooterTipTest {
     fun noMore_with_nonEmptyList_showsNoMoreText() {
         setContent(ListFooterTipState(hasMore = false, itemsIsEmpty = false))
 
-        composeRule.onNodeWithText("没有更多了捏").assertIsDisplayed()
+        composeRule.onNodeWithText("已显示全部内容").assertIsDisplayed()
     }
 
     @Test
     fun noMore_with_emptyList_showsNothing() {
         setContent(ListFooterTipState(hasMore = false, itemsIsEmpty = true))
 
-        composeRule.onNodeWithText("没有更多了捏").assertDoesNotExist()
+        composeRule.onNodeWithText("已显示全部内容").assertDoesNotExist()
         composeRule.onNodeWithText("加载中…").assertDoesNotExist()
         composeRule.onNodeWithText("加载失败").assertDoesNotExist()
     }
@@ -89,7 +89,7 @@ class ListFooterTipTest {
     fun hasMore_showsNothing() {
         setContent(ListFooterTipState(hasMore = true, itemsIsEmpty = false))
 
-        composeRule.onNodeWithText("没有更多了捏").assertDoesNotExist()
+        composeRule.onNodeWithText("已显示全部内容").assertDoesNotExist()
         composeRule.onNodeWithText("加载中…").assertDoesNotExist()
         composeRule.onNodeWithText("加载失败").assertDoesNotExist()
     }
@@ -99,7 +99,7 @@ class ListFooterTipTest {
         setContent(ListFooterTipState(isError = true, hasMore = false, itemsIsEmpty = false))
 
         composeRule.onNodeWithText("加载失败").assertIsDisplayed()
-        composeRule.onNodeWithText("没有更多了捏").assertDoesNotExist()
+        composeRule.onNodeWithText("已显示全部内容").assertDoesNotExist()
     }
 
     @Test
@@ -133,7 +133,7 @@ class ListFooterTipTest {
     fun noMore_doesNotShowRetryEvenWhenOnRetryProvided() {
         setContent(ListFooterTipState(hasMore = false, itemsIsEmpty = false), onRetry = {})
 
-        composeRule.onNodeWithText("没有更多了捏").assertIsDisplayed()
+        composeRule.onNodeWithText("已显示全部内容").assertIsDisplayed()
         composeRule.onNodeWithText("重试").assertDoesNotExist()
     }
 

@@ -11,12 +11,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,9 +39,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.ListItem
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import dev.frost819.newbv.app.ui.component.ContentStateKind
+import dev.frost819.newbv.app.ui.component.ContentStatePanel
+import dev.frost819.newbv.app.ui.component.LoadingTip
 import dev.frost819.newbv.app.viewmodel.settings.LogViewerViewModel
 import dev.frost819.newbv.core.focus.touchClickable
 import io.github.g0dkar.qrcode.QRCode
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -78,8 +81,8 @@ fun LogViewerScreen(
     }
 
     LaunchedEffect(selectedFile, isCreateFocused, uiState.serverAddress) {
+        qrImage = null
         if (uiState.serverAddress.isEmpty()) {
-            qrImage = null
             return@LaunchedEffect
         }
         val url =
@@ -88,7 +91,7 @@ fun LogViewerScreen(
             } else {
                 selectedFile?.let { viewModel.getFileUrl(it) } ?: viewModel.getServerUrl()
             }
-        qrImage = generateQrCode(url)
+        qrImage = withContext(Dispatchers.Default) { generateQrCode(url) }
     }
 
     Scaffold(
@@ -170,15 +173,7 @@ fun LogViewerScreen(
 
                     if (uiState.logFiles.isEmpty()) {
                         item {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .height(200.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(text = "无日志")
-                            }
+                            ContentStatePanel(ContentStateKind.Empty, "暂无日志")
                         }
                     }
                 }
@@ -216,13 +211,7 @@ fun LogViewerScreen(
                                 contentDescription = null,
                             )
                         } else {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                if (isCreateFocused) Text(text = "正在获取端口……")
-                                CircularProgressIndicator()
-                            }
+                            LoadingTip(label = "正在准备日志二维码…")
                         }
                     }
                 }

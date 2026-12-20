@@ -62,6 +62,8 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
+import dev.frost819.newbv.app.ui.component.ContentStateKind
+import dev.frost819.newbv.app.ui.component.ContentStatePanel
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.LoadingTip
 import dev.frost819.newbv.app.ui.component.RetryButton
@@ -70,6 +72,7 @@ import dev.frost819.newbv.app.ui.component.dialog.EpisodeListDialog
 import dev.frost819.newbv.app.ui.component.rememberFocusSaver
 import dev.frost819.newbv.app.ui.navigation.PgcFeatureRoute
 import dev.frost819.newbv.app.ui.navigation.VideoPlayerRoute
+import dev.frost819.newbv.app.ui.navigation.withSignedInAccount
 import dev.frost819.newbv.app.util.ToastUtils
 import dev.frost819.newbv.app.viewmodel.pgc.SeasonDetailUiEffect
 import dev.frost819.newbv.app.viewmodel.pgc.SeasonDetailUiState
@@ -191,7 +194,7 @@ private fun SeasonDetailContent(
                 detail = detail,
                 isFollowing = state.isFollowing,
                 onPlay = { viewModel.onPlay() },
-                onToggleFollow = { viewModel.toggleFollow() },
+                onToggleFollow = { navController.withSignedInAccount { viewModel.toggleFollow() } },
                 focusSaver = focusSaver,
             )
 
@@ -737,22 +740,12 @@ private fun SeasonErrorScreen(
     LaunchedEffect(Unit) {
         runCatching { focusRequester.requestFocus() }
     }
-    Box(
+    ContentStatePanel(
+        kind = ContentStateKind.Error,
+        title = "加载失败",
+        description = message.takeUnless { it == "加载失败" },
         modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(
-                text = message.ifBlank { "加载失败" },
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            RetryButton(
-                onClick = onRetry,
-                focusRequester = focusRequester,
-            )
-        }
+        RetryButton(onClick = onRetry, focusRequester = focusRequester)
     }
 }

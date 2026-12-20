@@ -1,12 +1,11 @@
 package dev.frost819.newbv.app.ui.screen.home
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -15,19 +14,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.Layout
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.HomeTabItem
 import dev.frost819.newbv.app.ui.component.TopNav
-import dev.frost819.newbv.app.ui.component.horizontalPush
 import dev.frost819.newbv.app.viewmodel.home.HomeViewModel
+import dev.frost819.newbv.core.interaction.InputMethod
+import dev.frost819.newbv.core.interaction.currentInputMethod
 import dev.frost819.newbv.data.datastore.HomeTopNavItem
 import dev.frost819.newbv.data.datastore.Prefs
 import androidx.compose.material3.Scaffold as Material3Scaffold
@@ -35,7 +35,7 @@ import androidx.compose.material3.Scaffold as Material3Scaffold
 /**
  * 首页内容（TopNav + 3 个子 Tab）。
  *
- * 顶部 Tab 按首选项排序，Tab 切换使用 [AnimatedContent] 横向滑动。
+ * 顶部 Tab 按首选项排序，每次只渲染当前栏目的网格。
  * 菜单键刷新当前 Tab 数据。
  *
  * @param navFocusRequester 顶部 Tab 的焦点请求器（由 MainScreen 传入）。
@@ -51,14 +51,15 @@ fun HomeContent(
 ) {
     val firstTab = remember { Prefs.firstHomeTopNavItem }
     var selectedTab by rememberSaveable { mutableStateOf(firstTab) }
-    var focusOnContent by remember { mutableStateOf(false) }
+    var previousTab by remember { mutableStateOf(selectedTab) }
     val uiState by viewModel.uiState.collectAsState()
+    val prefetchEnabled = currentInputMethod() == InputMethod.DPad
 
-    // 三个子 Tab 的网格滚动状态上提到这里：AnimatedContent 切换时会销毁子树，
+    // 三个子 Tab 的网格滚动状态上提到这里：切换时会销毁子树，
     // 留在子页里的 rememberLazyGridState 会随之丢失，回来时列表跳回顶部。
-    val recommendGridState = rememberLazyGridState()
-    val popularGridState = rememberLazyGridState()
-    val dynamicsGridState = rememberLazyGridState()
+    val recommendGridState = rememberHomeFeedGridState(selectedTab == HomeTopNavItem.Recommend, prefetchEnabled)
+    val popularGridState = rememberHomeFeedGridState(selectedTab == HomeTopNavItem.Popular, prefetchEnabled)
+    val dynamicsGridState = rememberHomeFeedGridState(selectedTab == HomeTopNavItem.Dynamics, prefetchEnabled)
 
     val reorderedItems =
         remember {
@@ -77,10 +78,12 @@ fun HomeContent(
                 modifier = Modifier.focusRequester(navFocusRequester),
                 items = reorderedItems,
                 selectedIndex = reorderedItems.indexOf(HomeTabItem(selectedTab)),
-                isLargePadding = !focusOnContent,
                 onSelectedChanged = { nav ->
                     val tab = (nav as HomeTabItem).item
-                    selectedTab = tab
+                    if (selectedTab != tab) {
+                        previousTab = selectedTab
+                        selectedTab = tab
+                    }
                     if (tab == HomeTopNavItem.Dynamics && uiState.dynamicItems.isEmpty()) {
                         viewModel.loadDynamic()
                     }
@@ -97,7 +100,6 @@ fun HomeContent(
                 Modifier
                     .padding(innerPadding)
                     .clipToBounds()
-                    .onFocusChanged { focusOnContent = it.hasFocus }
                     .onPreviewKeyEvent { event ->
                         if (event.key == Key.Menu && event.type == KeyEventType.KeyUp) {
                             viewModel.refresh(selectedTab)
@@ -107,24 +109,15 @@ fun HomeContent(
                         false
                     },
         ) {
-            AnimatedContent(
-                targetState = selectedTab,
-                label = "home-animated-content",
-                transitionSpec = {
-                    // 方向跟随 Tab 排列顺序；推屏过渡本身见 horizontalPush 的注释。
-                    val forward =
-                        reorderedItems.indexOf(HomeTabItem(targetState)) >
-                            reorderedItems.indexOf(HomeTabItem(initialState))
-                    horizontalPush(forward = forward)
-                },
-            ) { screen ->
-                when (screen) {
+            HomeTabPages(selectedTab, previousTab) { tab, active ->
+                when (tab) {
                     HomeTopNavItem.Recommend ->
                         RecommendScreen(
                             viewModel = viewModel,
                             navController = navController,
                             focusSaver = focusSaver,
                             gridState = recommendGridState,
+                            active = active,
                         )
                     HomeTopNavItem.Popular ->
                         PopularScreen(
@@ -132,6 +125,7 @@ fun HomeContent(
                             navController = navController,
                             focusSaver = focusSaver,
                             gridState = popularGridState,
+                            active = active,
                         )
                     HomeTopNavItem.Dynamics ->
                         DynamicsScreen(
@@ -139,9 +133,31 @@ fun HomeContent(
                             navController = navController,
                             focusSaver = focusSaver,
                             gridState = dynamicsGridState,
+                            active = active,
                         )
                 }
             }
         }
+    }
+}
+
+/** 只测量和放置当前网格。保留上次访问的网格，切回时复用可见卡片。 */
+@Composable
+internal fun HomeTabPages(
+    selected: HomeTopNavItem,
+    previous: HomeTopNavItem,
+    content: @Composable (HomeTopNavItem, Boolean) -> Unit,
+) {
+    Layout(
+        content = {
+            listOf(selected, previous).distinct().forEach { tab ->
+                key(tab) {
+                    Box { content(tab, tab == selected) }
+                }
+            }
+        },
+    ) { pages, constraints ->
+        val current = pages.first().measure(constraints)
+        layout(current.width, current.height) { current.placeRelative(0, 0) }
     }
 }

@@ -74,6 +74,15 @@ android {
             isMinifyEnabled = false
             applicationIdSuffix = ".debug"
         }
+        if (providers.gradleProperty("tvPreview").orNull.toBoolean()) {
+            create("tvPreview") {
+                initWith(getByName("release"))
+                matchingFallbacks += "release"
+                applicationIdSuffix = ".debug"
+                versionNameSuffix = "-tv"
+                signingConfig = signingConfigs.getByName("debug")
+            }
+        }
     }
 
     androidComponents {

@@ -72,7 +72,7 @@ class FocusSaver(
      */
     @Composable
     fun RestoreFocus() {
-        LaunchedEffect(savedKey.value) {
+        LaunchedEffect(this) {
             val key = savedKey.value
             if (key.isNotEmpty()) {
                 requesters[key]?.let {

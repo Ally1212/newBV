@@ -9,12 +9,15 @@ import dev.frost819.newbv.app.data.danmaku.DanmakuFilterRepository
 import dev.frost819.newbv.app.ui.state.live.LivePlayerState
 import dev.frost819.newbv.app.ui.state.live.LivePlayerUiState
 import dev.frost819.newbv.app.util.VideoCapabilityProvider
+import dev.frost819.newbv.biliapi.http.BiliLiveHttpApi
 import dev.frost819.newbv.biliapi.http.entity.live.DanmakuEvent
 import dev.frost819.newbv.biliapi.http.entity.live.RoomInfoData
+import dev.frost819.newbv.biliapi.http.entity.live.RoomInitData
 import dev.frost819.newbv.biliapi.repositories.LivePlayInfo
 import dev.frost819.newbv.biliapi.repositories.LivePlayLine
 import dev.frost819.newbv.biliapi.repositories.LiveQuality
 import dev.frost819.newbv.biliapi.repositories.LiveRepository
+import dev.frost819.newbv.biliapi.websocket.LiveDataWebSocket
 import dev.frost819.newbv.player.AbstractVideoPlayer
 import dev.frost819.newbv.player.VideoPlayerListener
 import dev.frost819.newbv.player.impl.exo.ExoPlayerFactory
@@ -22,10 +25,13 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.unmockkObject
 import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -427,11 +433,43 @@ class LivePlayerViewModelTest {
     }
 
     @Test
-    fun `loadLive prefetches account rules`() {
-        viewModel.loadLive(roomId = 1L)
+    fun `loadLive skips danmaku work until a player is attached`() =
+        runTest(testDispatcher) {
+            val room = mockk<RoomInitData>(relaxed = true)
+            every { room.roomId } returns 123
+            coEvery { liveRepository.getRoomInit(123) } returns room
+            coEvery { liveRepository.getLivePlayInfo(123, any()) } returns
+                LivePlayInfo(
+                    currentQn = 10000,
+                    qualities = listOf(LiveQuality(10000, "原画")),
+                    lines = listOf(LivePlayLine(1, "url-1")),
+                )
 
-        verify { danmakuFilterRepository.prefetch() }
-    }
+            mockkObject(BiliLiveHttpApi, LiveDataWebSocket)
+            try {
+                coEvery { BiliLiveHttpApi.getLiveDanmuHistory(123) } returns mockk(relaxed = true)
+                every { LiveDataWebSocket.connectLiveEvent(123) } returns emptyFlow()
+                viewModel.loadLive(roomId = 123L)
+                advanceUntilIdle()
+
+                verify { mockPlayer.playUrl("url-1") }
+                verify(exactly = 0) { danmakuFilterRepository.prefetch() }
+                coVerify(exactly = 0) { BiliLiveHttpApi.getLiveDanmuHistory(any()) }
+                verify(exactly = 0) { LiveDataWebSocket.connectLiveEvent(any()) }
+
+                updateUiState { it.copy(playerState = LivePlayerState.Playing) }
+                val player = mockk<DanmakuPlayer>(relaxed = true)
+                viewModel.attachDanmakuPlayer(player)
+                advanceUntilIdle()
+
+                verify(exactly = 1) { danmakuFilterRepository.prefetch() }
+                coVerify(exactly = 1) { BiliLiveHttpApi.getLiveDanmuHistory(123) }
+                verify(timeout = 2000, exactly = 1) { LiveDataWebSocket.connectLiveEvent(123) }
+            } finally {
+                viewModel.attachDanmakuPlayer(null)
+                unmockkObject(BiliLiveHttpApi, LiveDataWebSocket)
+            }
+        }
 
     // ── Helpers ──────────────────────────────────────────────
 

@@ -168,6 +168,7 @@ fun FollowingSeasonScreen(
                     isError = state.followingError,
                     hasMore = state.followingHasMore,
                     itemsIsEmpty = state.followingSeasons.isEmpty(),
+                    emptyTitle = "还没有追番记录",
                     onRetry = { viewModel.loadFollowingSeasons() },
                 )
             }

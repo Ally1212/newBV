@@ -32,6 +32,7 @@ import dev.frost819.newbv.app.ui.component.videocard.SmallVideoCard
 import dev.frost819.newbv.app.ui.component.videocard.VideoCardData
 import dev.frost819.newbv.app.ui.navigation.UserSpaceRoute
 import dev.frost819.newbv.app.ui.navigation.navigateFromVideoCard
+import dev.frost819.newbv.app.ui.navigation.withSignedInAccount
 import dev.frost819.newbv.app.util.formatHourMinSec
 import dev.frost819.newbv.app.viewmodel.common.CollectWatchLaterEffects
 import dev.frost819.newbv.app.viewmodel.common.WatchLaterViewModel
@@ -180,7 +181,13 @@ fun FavoriteScreen(
                     onGoToUpPage = {
                         navController.navigate(UserSpaceRoute(mid = item.upper.mid, name = item.upper.name))
                     },
-                    onAddWatchLater = { watchLaterViewModel.addToView(aid = item.id) },
+                    onAddWatchLater = {
+                        navController.withSignedInAccount {
+                            watchLaterViewModel.addToView(
+                                aid = item.id,
+                            )
+                        }
+                    },
                 )
             }
 
@@ -190,6 +197,7 @@ fun FavoriteScreen(
                     isError = state.favoriteError,
                     hasMore = state.favoriteHasMore,
                     itemsIsEmpty = state.favoriteItems.isEmpty(),
+                    emptyTitle = "这个收藏夹还没有视频",
                     onRetry = {
                         // 收藏夹列表本身加载失败时没有可重试的 folder，需要重拉列表
                         val folderId = state.currentFolderId

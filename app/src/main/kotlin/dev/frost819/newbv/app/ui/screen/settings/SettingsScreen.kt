@@ -1,6 +1,7 @@
 package dev.frost819.newbv.app.ui.screen.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,7 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -37,6 +36,7 @@ import androidx.tv.material3.Text
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.focusSaverItem
 import dev.frost819.newbv.app.ui.component.rememberFocusSaver
+import dev.frost819.newbv.app.ui.component.settings.settingsListColors
 import dev.frost819.newbv.app.ui.screen.settings.content.AboutSetting
 import dev.frost819.newbv.app.ui.screen.settings.content.AudioVideoSetting
 import dev.frost819.newbv.app.ui.screen.settings.content.InfoSetting
@@ -61,26 +61,52 @@ fun SettingsScreen(
     onNavigateToMediaCodec: () -> Unit = {},
     onNavigateToLogViewer: () -> Unit = {},
     onBack: () -> Unit = {},
+    entryFocusRequester: FocusRequester? = null,
+    screenFocusSaver: FocusSaver = rememberFocusSaver(),
+) {
+    SettingsPalette {
+        SettingsContent(
+            modifier,
+            onNavigateToMediaCodec,
+            onNavigateToLogViewer,
+            onBack,
+            entryFocusRequester,
+            screenFocusSaver,
+        )
+    }
+}
+
+@Composable
+private fun SettingsContent(
+    modifier: Modifier,
+    onNavigateToMediaCodec: () -> Unit,
+    onNavigateToLogViewer: () -> Unit,
+    onBack: () -> Unit,
+    entryFocusRequester: FocusRequester?,
+    screenFocusSaver: FocusSaver,
 ) {
     var currentMenu by rememberSaveable { mutableStateOf(SettingsMenuNavItem.AudioVideo) }
-    var focusInNav by remember { mutableStateOf(false) }
+    var hasFocus by remember { mutableStateOf(false) }
+    val standalone = entryFocusRequester == null
+    val localFocusRequester = remember { FocusRequester() }
+    val navRequester = entryFocusRequester ?: localFocusRequester
+    val colors = MaterialTheme.colorScheme
+    if (standalone) screenFocusSaver.RestoreFocus()
 
-    val screenFocusSaver = rememberFocusSaver()
-
-    screenFocusSaver.RestoreFocus()
-
-    BackHandler(onBack = onBack)
+    BackHandler(enabled = standalone || hasFocus, onBack = onBack)
 
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.onFocusChanged { hasFocus = it.hasFocus }.focusGroup(),
+        containerColor = colors.surface,
+        contentColor = colors.onSurface,
         topBar = {
             Box(
                 modifier =
                     Modifier.padding(
-                        start = 48.dp,
-                        top = 24.dp,
-                        bottom = 8.dp,
-                        end = 48.dp,
+                        start = 24.dp,
+                        top = 16.dp,
+                        bottom = 4.dp,
+                        end = 24.dp,
                     ),
             ) {
                 Text(
@@ -94,14 +120,11 @@ fun SettingsScreen(
             modifier = Modifier.padding(innerPadding),
         ) {
             SettingsNav(
-                modifier =
-                    Modifier
-                        .onFocusChanged { focusInNav = it.hasFocus }
-                        .weight(3f)
-                        .fillMaxHeight(),
+                modifier = Modifier.weight(3f).fillMaxHeight(),
                 currentMenu = currentMenu,
                 onMenuChanged = { currentMenu = it },
-                isFocusing = focusInNav,
+                requestInitialFocus = standalone,
+                focusRequester = navRequester,
                 screenFocusSaver = screenFocusSaver,
             )
             SettingContent(
@@ -109,7 +132,7 @@ fun SettingsScreen(
                     Modifier
                         .weight(5f)
                         .fillMaxSize(),
-                onBackNav = { focusInNav = true },
+                onBackNav = { navRequester.requestFocus() },
                 currentMenu = currentMenu,
                 onNavigateToMediaCodec = onNavigateToMediaCodec,
                 onNavigateToLogViewer = onNavigateToLogViewer,
@@ -127,19 +150,12 @@ private fun SettingsNav(
     modifier: Modifier = Modifier,
     currentMenu: SettingsMenuNavItem,
     onMenuChanged: (SettingsMenuNavItem) -> Unit,
-    isFocusing: Boolean,
+    requestInitialFocus: Boolean,
+    focusRequester: FocusRequester,
     screenFocusSaver: FocusSaver,
 ) {
-    val focusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(isFocusing) {
-        if (isFocusing) {
-            runCatching { focusRequester.requestFocus() }
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        if (screenFocusSaver.savedKeyValue().isEmpty()) {
+    LaunchedEffect(requestInitialFocus) {
+        if (requestInitialFocus && screenFocusSaver.savedKeyValue().isEmpty()) {
             runCatching { focusRequester.requestFocus() }
         }
     }
@@ -253,16 +269,16 @@ private fun SettingsMenuButton(
     ListItem(
         modifier =
             modifier
-                .clip(RoundedCornerShape(12.dp))
                 .onFocusChanged { if (it.hasFocus) onFocus() }
                 .touchClickable(onClick = { onFocus() }),
         selected = selected,
+        colors = settingsListColors(),
         onClick = { onFocus() },
         headlineContent = {
             Text(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 text = text,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
             )
         },
     )

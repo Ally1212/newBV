@@ -150,6 +150,7 @@ class DanmakuViewModel
 
         /** 分段加载监听 Job，[loadDanmaku] 拿到元数据后启动。 */
         private var segmentWatchJob: Job? = null
+        private var metadataJob: Job? = null
 
         /**
          * 分段过滤/合并使用的调度器。
@@ -178,19 +179,27 @@ class DanmakuViewModel
 
         /** 初始化弹幕播放器。 */
         fun init() {
-            if (danmakuPlayer != null) return
+            if (danmakuPlayer != null || _danmakuState.value.enabledTypes.isEmpty()) return
             danmakuPlayer = DanmakuPlayer(SimpleRenderer())
             initDanmakuConfig()
         }
 
         /** 释放弹幕播放器资源。 */
         fun release() {
+            stopDanmakuFetches()
+            danmakuPlayer?.release()
+            danmakuPlayer = null
+            _danmakuMask.update { null }
+        }
+
+        private fun stopDanmakuFetches() {
+            loadGeneration++
+            metadataJob?.cancel()
+            metadataJob = null
             maskFetchJob?.cancel()
             maskFetchJob = null
             segmentWatchJob?.cancel()
             segmentWatchJob = null
-            danmakuPlayer?.release()
-            danmakuPlayer = null
             _danmakuMask.update { null }
         }
 
@@ -206,11 +215,7 @@ class DanmakuViewModel
          * 调用后应接着 [loadDanmaku] 加载新视频的弹幕。
          */
         fun clearDanmaku() {
-            maskFetchJob?.cancel()
-            maskFetchJob = null
-            segmentWatchJob?.cancel()
-            segmentWatchJob = null
-            loadGeneration++
+            stopDanmakuFetches()
             currentAid = 0L
             currentCid = 0L
             loadedSegments.clear()
@@ -238,7 +243,8 @@ class DanmakuViewModel
             cid: Long,
             initialPositionMs: Long = 0L,
         ) {
-            val generation = ++loadGeneration
+            stopDanmakuFetches()
+            val generation = loadGeneration
             // 同步重置状态：切集后旧分段数据立即失效
             currentAid = aid
             currentCid = cid
@@ -250,39 +256,41 @@ class DanmakuViewModel
             currentTimeFlow.value = initialPositionMs.coerceAtLeast(0L)
             danmakuPlayer?.clearData()
 
-            viewModelScope.launch {
-                // 元数据决定分段大小与总数；失败仅记日志，回退默认分段大小继续加载
-                val meta =
-                    runCatching {
-                        withTimeout(SEGMENT_FETCH_TIMEOUT_MS) {
-                            videoPlayRepository.getDanmakuMeta(aid = aid, cid = cid)
+            if (cid <= 0L || _danmakuState.value.enabledTypes.isEmpty()) return
+            metadataJob =
+                viewModelScope.launch {
+                    // 元数据决定分段大小与总数；失败仅记日志，回退默认分段大小继续加载
+                    val meta =
+                        runCatching {
+                            withTimeout(SEGMENT_FETCH_TIMEOUT_MS) {
+                                videoPlayRepository.getDanmakuMeta(aid = aid, cid = cid)
+                            }
+                        }.getOrElse { e ->
+                            if (e is CancellationException && e !is TimeoutCancellationException) throw e
+                            logger.warn { "Load danmaku meta failed, fallback to default segment size: $e" }
+                            DanmakuMeta.DEFAULT
                         }
-                    }.getOrElse { e ->
-                        if (e is CancellationException && e !is TimeoutCancellationException) throw e
-                        logger.warn { "Load danmaku meta failed, fallback to default segment size: $e" }
-                        DanmakuMeta.DEFAULT
+                    if (generation != loadGeneration) return@launch
+
+                    if (meta.segmentSizeMs > 0) segmentSizeMs = meta.segmentSizeMs
+                    segmentTotal = meta.segTotal
+                    if (meta.closed) {
+                        danmakuClosed = true
+                        logger.info { "Danmaku closed for cid=$cid, skip segment loading" }
+                        return@launch
                     }
-                if (generation != loadGeneration) return@launch
 
-                if (meta.segmentSizeMs > 0) segmentSizeMs = meta.segmentSizeMs
-                segmentTotal = meta.segTotal
-                if (meta.closed) {
-                    danmakuClosed = true
-                    logger.info { "Danmaku closed for cid=$cid, skip segment loading" }
-                    return@launch
+                    logger.info {
+                        "Danmaku meta: segmentSizeMs=$segmentSizeMs, segTotal=$segmentTotal, count=${meta.count}"
+                    }
+
+                    // 通常 App 启动时已预热完成；未完成时异步补拉，不阻塞首段弹幕
+                    danmakuFilterRepository.prefetch()
+
+                    startSegmentWatcher()
+                    // 触发初始段加载：watcher 订阅 StateFlow 时会立即收到当前值
+                    currentTimeFlow.value = initialPositionMs.coerceAtLeast(0L)
                 }
-
-                logger.info {
-                    "Danmaku meta: segmentSizeMs=$segmentSizeMs, segTotal=$segmentTotal, count=${meta.count}"
-                }
-
-                // 通常 App 启动时已预热完成；未完成时异步补拉，不阻塞首段弹幕
-                danmakuFilterRepository.prefetch()
-
-                startSegmentWatcher()
-                // 触发初始段加载：watcher 订阅 StateFlow 时会立即收到当前值
-                currentTimeFlow.value = initialPositionMs.coerceAtLeast(0L)
-            }
         }
 
         /**
@@ -295,6 +303,7 @@ class DanmakuViewModel
          */
         fun onVideoPositionChanged(timeMs: Long) {
             currentTimeFlow.value = timeMs
+            if (_danmakuState.value.enabledTypes.isEmpty()) return
             reconcileEngineTime(videoTimeMs = timeMs, player = danmakuPlayer)
         }
 
@@ -356,7 +365,7 @@ class DanmakuViewModel
          * 段内顺序串行请求，避免同一时刻多段并发。
          */
         private suspend fun ensureSegments(targetSeg: Int) {
-            if (danmakuClosed || currentCid <= 0L) return
+            if (danmakuClosed || currentCid <= 0L || _danmakuState.value.enabledTypes.isEmpty()) return
             val toLoad = (targetSeg..(targetSeg + DEFAULT_SEGMENT_PREFETCH_AHEAD)).filter { canLoadSegment(it) }
             for (seg in toLoad) {
                 fetchSegmentWithRetry(seg)
@@ -379,6 +388,7 @@ class DanmakuViewModel
 
         /** 加载期过滤开关变化后重载当前段：已加载分段不会随开关变化。 */
         private fun reloadCurrentSegments() {
+            if (_danmakuState.value.enabledTypes.isEmpty()) return
             val player = danmakuPlayer ?: return
             if (loadedSegments.isEmpty() && loadingSegments.isEmpty()) return
             val targetSeg = segmentIndexOf(currentTimeFlow.value)
@@ -543,7 +553,7 @@ class DanmakuViewModel
                 logger.info { "No current video, skip loading danmaku mask" }
                 return
             }
-            if (!_danmakuState.value.maskEnabled) {
+            if (!_danmakuState.value.maskEnabled || _danmakuState.value.enabledTypes.isEmpty()) {
                 logger.info { "Danmaku mask disabled, skip loading (aid=$aid, cid=$cid)" }
                 return
             }
@@ -570,6 +580,7 @@ class DanmakuViewModel
 
         /** 播放弹幕（与视频播放同步）。 */
         fun play() {
+            if (_danmakuState.value.enabledTypes.isEmpty()) return
             danmakuRunning = true
             danmakuPlayer?.start()
         }
@@ -620,6 +631,14 @@ class DanmakuViewModel
                     updateDanmakuConfigTypeFilter(new.enabledTypes)
                     applyDataFilters(new)
                     Prefs.defaultDanmakuTypes = new.enabledTypes.map { it.toDataDanmakuType() }
+                    if (new.enabledTypes.isEmpty()) {
+                        stopDanmakuFetches()
+                        pause()
+                        danmakuPlayer?.clearData()
+                    } else if (old.enabledTypes.isEmpty() && currentCid > 0L) {
+                        loadDanmaku(currentAid, currentCid, currentTimeFlow.value)
+                        loadDanmakuMask()
+                    }
                     logger.info { "Danmaku enabled types updated: ${new.enabledTypes}" }
                 }
 

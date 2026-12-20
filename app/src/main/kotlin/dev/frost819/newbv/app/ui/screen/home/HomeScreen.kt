@@ -11,8 +11,11 @@ import dev.frost819.newbv.app.ui.screen.main.MainScreen
  *
  * [HomeRoute] 对应 [MainScreen]（NavigationDrawer + HomeContent）。
  */
-fun NavGraphBuilder.homeScreen(navController: NavController) {
+fun NavGraphBuilder.homeScreen(
+    navController: NavController,
+    onContentReady: () -> Unit = {},
+) {
     composable<HomeRoute> {
-        MainScreen(navController = navController)
+        MainScreen(navController = navController, onContentReady = onContentReady)
     }
 }

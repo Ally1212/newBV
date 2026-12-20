@@ -8,11 +8,9 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -25,25 +23,26 @@ import dev.frost819.newbv.app.ui.component.VideoGridSkeleton
 import dev.frost819.newbv.app.ui.component.focusSaverItem
 import dev.frost819.newbv.app.ui.component.videocard.SmallVideoCard
 import dev.frost819.newbv.app.ui.component.videocard.VideoCardData
+import dev.frost819.newbv.app.ui.component.videocard.smallVideoCardFocusViewportPadding
 import dev.frost819.newbv.app.ui.navigation.UserSpaceRoute
 import dev.frost819.newbv.app.ui.navigation.navigateFromVideoCard
+import dev.frost819.newbv.app.ui.navigation.withSignedInAccount
 import dev.frost819.newbv.app.util.formatHourMinSec
 import dev.frost819.newbv.app.util.toWanString
 import dev.frost819.newbv.app.viewmodel.common.CollectWatchLaterEffects
 import dev.frost819.newbv.app.viewmodel.common.WatchLaterViewModel
 import dev.frost819.newbv.app.viewmodel.home.HomeViewModel
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 
 /**
  * 推荐视频列表页。
  *
- * 4 列网格 + 无限滚动，距离底部 20 条时触发加载更多。
+ * 三列网格，接近底部时加载下一页。
  * 支持从详情页返回后恢复焦点到之前点击的卡片。
  *
  * 首屏无数据且未出错时显示 [VideoGridSkeleton]，数据到达后网格淡入。
  *
  * @param gridState 网格滚动状态（由 HomeContent 持有，切 Tab 后仍保留位置）。
+ * @param active 只有当前栏目响应分页和操作反馈。
  */
 @Composable
 fun RecommendScreen(
@@ -52,28 +51,26 @@ fun RecommendScreen(
     navController: NavController,
     focusSaver: FocusSaver,
     gridState: LazyGridState = rememberLazyGridState(),
+    active: Boolean = true,
 ) {
     val state by viewModel.uiState.collectAsState()
+    val focusNavigation =
+        rememberHomeFeedFocusNavigation(gridState, focusSaver, "rcmd_", state.recommendItems.size, active)
     val watchLaterViewModel: WatchLaterViewModel = hiltViewModel()
 
-    CollectWatchLaterEffects(watchLaterViewModel)
+    if (active) CollectWatchLaterEffects(watchLaterViewModel)
 
-    LaunchedEffect(gridState) {
-        snapshotFlow {
-            gridState.layoutInfo.visibleItemsInfo
-                .lastOrNull()
-                ?.index
-        }.distinctUntilChanged()
-            .filter { index ->
-                index != null && index >= state.recommendItems.size - 20
-            }.collect {
-                viewModel.loadRecommend()
-            }
+    LoadMoreNearHomeFeedEnd(
+        gridState = gridState,
+        itemCount = state.recommendItems.size,
+        enabled = active && state.recommendHasMore && !state.recommendLoading && !state.recommendError,
+    ) {
+        viewModel.loadRecommend()
     }
 
     // 首屏加载用骨架屏替代整屏「加载中…」：先把版式告诉用户，数据到达时
     // 只是占位块换成封面，不会整屏跳变。出错时仍交给网格内的 footer 显示重试。
-    if (state.recommendItems.isEmpty() && !state.recommendError) {
+    if (state.recommendItems.isEmpty() && !state.recommendError && state.recommendHasMore) {
         VideoGridSkeleton(
             modifier = modifier,
             columns = VIDEO_GRID_COLUMNS,
@@ -83,16 +80,20 @@ fun RecommendScreen(
     }
 
     TvLazyVerticalGrid(
-        modifier = modifier,
+        modifier = modifier.then(focusNavigation.modifier),
         state = gridState,
         columns = GridCells.Fixed(VIDEO_GRID_COLUMNS),
         contentPadding = PaddingValues(24.dp),
         horizontalArrangement = Arrangement.spacedBy(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
+        pivotFraction = null,
+        focusViewportPadding = smallVideoCardFocusViewportPadding(),
+        shortFocusScroll = true,
     ) {
         itemsIndexed(
             items = state.recommendItems,
-            key = { index, _ -> index },
+            key = { _, item -> item.aid },
+            contentType = { _, _ -> "video" },
         ) { index, item ->
             val cardData =
                 remember(item) {
@@ -110,7 +111,10 @@ fun RecommendScreen(
                     )
                 }
             SmallVideoCard(
-                modifier = Modifier.focusSaverItem(focusSaver, "rcmd_$index"),
+                modifier =
+                    Modifier
+                        .focusSaverItem(focusSaver, "rcmd_$index")
+                        .then(focusNavigation.itemModifier(index)),
                 data = cardData,
                 onClick = {
                     navController.navigateFromVideoCard(cardData)
@@ -122,16 +126,23 @@ fun RecommendScreen(
                     item.authorMid?.let { mid ->
                         { navController.navigate(UserSpaceRoute(mid = mid, name = item.author)) }
                     },
-                onAddWatchLater = { watchLaterViewModel.addToView(aid = item.aid) },
+                onAddWatchLater = {
+                    navController.withSignedInAccount {
+                        watchLaterViewModel.addToView(
+                            aid = item.aid,
+                        )
+                    }
+                },
             )
         }
 
-        item(span = { GridItemSpan(maxLineSpan) }) {
+        item(contentType = "footer", span = { GridItemSpan(maxLineSpan) }) {
             ListFooterTip(
                 isLoading = state.recommendLoading,
                 isError = state.recommendError,
                 hasMore = state.recommendHasMore,
                 itemsIsEmpty = state.recommendItems.isEmpty(),
+                emptyTitle = "暂时没有推荐视频",
                 onRetry = { viewModel.loadRecommend() },
             )
         }

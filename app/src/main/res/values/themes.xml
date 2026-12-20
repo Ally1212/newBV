@@ -1,9 +1,9 @@
 <resources>
 
     <style name="Theme.NewBV.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/ic_launcher_background</item>
+        <item name="windowSplashScreenBackground">@color/launch_screen_background</item>
         <item name="postSplashScreenTheme">@style/Theme.NewBV</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/launch_mascot</item>
     </style>
 
     <style name="Theme.NewBV" parent="Theme.Material3.DayNight.NoActionBar">

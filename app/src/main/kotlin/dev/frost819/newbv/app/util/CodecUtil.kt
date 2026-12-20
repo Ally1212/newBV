@@ -5,6 +5,7 @@ import android.media.MediaCodecList
 import android.os.Build
 import android.util.Log
 import android.util.Range
+import androidx.annotation.RequiresApi
 import androidx.core.util.toRange
 
 private const val TAG = "CodecUtil"
@@ -221,6 +222,7 @@ private fun MediaCodecInfo.getSupportedFrameRates(): List<SupportedFrameRate> =
         )
     }
 
+@RequiresApi(Build.VERSION_CODES.M)
 private fun MediaCodecInfo.getAchievableFrameRates(): List<SupportedFrameRate> =
     resolutions.map { (width, height) ->
         val frameRates =

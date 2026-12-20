@@ -23,7 +23,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -86,7 +85,6 @@ fun PgcContent(
     viewModel: PgcViewModel = hiltViewModel(),
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(PgcTabItem.Anime) }
-    var focusOnContent by remember { mutableStateOf(false) }
     val uiState by viewModel.uiState.collectAsState()
 
     Material3Scaffold(
@@ -95,7 +93,6 @@ fun PgcContent(
                 modifier = Modifier.focusRequester(navFocusRequester),
                 items = PgcTabItem.entries.toList(),
                 selectedIndex = PgcTabItem.entries.indexOf(selectedTab),
-                isLargePadding = !focusOnContent,
                 onSelectedChanged = { nav ->
                     val tab = nav as PgcTabItem
                     if (tab != selectedTab) {
@@ -114,7 +111,6 @@ fun PgcContent(
             modifier =
                 Modifier
                     .padding(innerPadding)
-                    .onFocusChanged { focusOnContent = it.hasFocus }
                     .onPreviewKeyEvent { event ->
                         if (event.key == Key.Menu && event.type == KeyEventType.KeyUp) {
                             viewModel.refresh()
@@ -228,6 +224,7 @@ private fun PgcGrid(
                 isError = state.error,
                 hasMore = state.hasMore,
                 itemsIsEmpty = state.items.isEmpty(),
+                emptyTitle = "这个频道暂无内容",
                 onRetry = { viewModel.loadMore() },
             )
         }

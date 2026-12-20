@@ -1,13 +1,14 @@
 package dev.frost819.newbv.app.ui.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -28,18 +29,30 @@ import dev.frost819.newbv.R
  * 圆形进度指示器 + "加载中…" 文本，用于列表底部加载更多。
  */
 @Composable
-fun LoadingTip(modifier: Modifier = Modifier) {
+fun LoadingTip(
+    modifier: Modifier = Modifier,
+    label: String = stringResource(R.string.loading),
+) {
+    val colors = MaterialTheme.colorScheme
+    val selection = navigationSelectionColors(colors.surface)
     Row(
-        modifier = modifier,
+        modifier =
+            modifier
+                .background(selection.background, CircleShape)
+                .padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         CircularProgressIndicator(
-            modifier = Modifier.size(36.dp),
+            modifier = Modifier.size(21.dp),
+            color = selection.content,
+            trackColor = selection.content.copy(alpha = 0.2f),
+            strokeWidth = 2.dp,
         )
         Text(
-            text = stringResource(id = R.string.loading),
-            color = MaterialTheme.colorScheme.onSurface,
+            text = label,
+            color = selection.content,
+            style = MaterialTheme.typography.bodyMedium,
         )
     }
 }
@@ -69,7 +82,7 @@ fun ErrorTip(modifier: Modifier = Modifier) {
  * - [isError] 为 true 时显示 [ErrorTip]；传入 [onRetry] 时在文本下方居中显示
  *   [RetryButton]，让用户无需依赖「继续滚动」这种隐式重试（错误态下继续滚动
  *   并不会再次触发加载，`distinctUntilChanged` 后可见项索引不再变化）。
- * - [hasMore] 为 false 且列表非空时显示 "没有更多了捏"。
+ * - [hasMore] 为 false 时显示空状态或列表结束提示。
  *
  * 焦点处理：点击重试后按钮会随加载态卸载，Compose 会在聚焦节点被移除时清空
  * 整棵焦点树，因此先尝试把焦点交给 footer 上方的列表卡片再触发请求。
@@ -88,6 +101,7 @@ fun ListFooterTip(
     hasMore: Boolean,
     itemsIsEmpty: Boolean,
     modifier: Modifier = Modifier,
+    emptyTitle: String = "这里还没有内容",
     onRetry: (() -> Unit)? = null,
 ) {
     val focusManager = LocalFocusManager.current
@@ -112,47 +126,36 @@ fun ListFooterTip(
             }
         }
 
-        onRetry != null && isError -> {
-            Column(
-                modifier = modifier.fillMaxWidth().padding(vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                ErrorTip()
-                RetryButton(
-                    onClick = {
-                        // 先把焦点交给列表再触发请求：请求会把状态切到 loading，
-                        // 按钮随之卸载，此时焦点已不在按钮上，不会连带清空焦点树
-                        focusManager.moveFocus(FocusDirection.Up)
-                        onRetry()
+        isError -> {
+            ContentStatePanel(
+                kind = ContentStateKind.Error,
+                title = stringResource(R.string.load_failed),
+                modifier = modifier,
+                description = if (itemsIsEmpty) "请检查网络连接后重试" else null,
+                action =
+                    onRetry?.let { retry ->
+                        {
+                            RetryButton(onClick = {
+                                // 重试按钮随加载态卸载，先将焦点移回列表。
+                                focusManager.moveFocus(FocusDirection.Up)
+                                retry()
+                            })
+                        }
                     },
-                )
-            }
+            )
         }
 
-        isError -> {
-            Box(
-                modifier =
-                    modifier
-                        .then(
-                            if (itemsIsEmpty) {
-                                Modifier.fillMaxSize()
-                            } else {
-                                Modifier.fillMaxWidth().padding(vertical = 24.dp)
-                            },
-                        ),
-                contentAlignment = Alignment.Center,
-            ) {
-                ErrorTip()
-            }
+        !hasMore && itemsIsEmpty -> {
+            ContentStatePanel(ContentStateKind.Empty, emptyTitle, modifier)
         }
 
         !hasMore && !itemsIsEmpty -> {
             Text(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = modifier.fillMaxWidth().padding(vertical = 12.dp),
                 textAlign = TextAlign.Center,
-                text = "没有更多了捏",
-                color = MaterialTheme.colorScheme.onSurface,
+                text = "已显示全部内容",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium,
             )
         }
     }

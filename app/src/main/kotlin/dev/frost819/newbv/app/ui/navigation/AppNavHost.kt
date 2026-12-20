@@ -34,6 +34,7 @@ import dev.frost819.newbv.core.log.Loggers
 fun AppNavHost(
     navController: NavHostController = rememberNavController(),
     startDestination: Any = HomeRoute,
+    onContentReady: () -> Unit = {},
 ) {
     val logger = Loggers.get("AppNavHost")
 
@@ -53,7 +54,7 @@ fun AppNavHost(
         startDestination = startDestination,
     ) {
         // ── 主流程 ────────────────────────────────────────────────────
-        homeScreen(navController)
+        homeScreen(navController, onContentReady)
         searchResultScreen(navController)
 
         // ── 视频详情 ─────────────────────────────────────────────────

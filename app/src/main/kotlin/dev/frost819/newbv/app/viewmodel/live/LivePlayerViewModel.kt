@@ -75,6 +75,7 @@ class LivePlayerViewModel
         val uiState: StateFlow<LivePlayerUiState> = _uiState.asStateFlow()
 
         private var wsJob: Job? = null
+        private var danmakuHistoryJob: Job? = null
         private var debugInfoJob: Job? = null
         private var danmakuIdCounter = 0L
 
@@ -177,8 +178,6 @@ class LivePlayerViewModel
             danmakuPlayer: DanmakuPlayer? = null,
         ) {
             this.danmakuPlayer = danmakuPlayer
-            // 账号云端屏蔽规则通常已在 App 启动时预热；这里兜底补拉，失败不阻塞直播
-            danmakuFilterRepository.prefetch()
             loadLiveInternal(roomId)
         }
 
@@ -190,7 +189,7 @@ class LivePlayerViewModel
         fun refresh() {
             val roomId = _uiState.value.roomId
             if (roomId == 0L) return
-            wsJob?.cancel()
+            disconnectDanmaku()
             stopDebugInfoUpdater()
             loadLiveInternal(roomId)
         }
@@ -261,8 +260,29 @@ class LivePlayerViewModel
             }
         }
 
-        private fun connectDanmaku(realRoomId: Int) {
+        fun attachDanmakuPlayer(player: DanmakuPlayer?) {
+            if (danmakuPlayer === player) return
+            danmakuPlayer = player
+            disconnectDanmaku()
+            val state = _uiState.value
+            val isPlaying = state.playerState == LivePlayerState.Playing
+            if (player != null && state.realRoomId > 0 && (isPlaying || state.playerState == LivePlayerState.Paused)) {
+                if (isPlaying) player.start(null)
+                connectDanmaku(state.realRoomId)
+            }
+        }
+
+        private fun disconnectDanmaku() {
             wsJob?.cancel()
+            wsJob = null
+            danmakuHistoryJob?.cancel()
+            danmakuHistoryJob = null
+        }
+
+        private fun connectDanmaku(realRoomId: Int) {
+            disconnectDanmaku()
+            val player = danmakuPlayer ?: return
+            danmakuFilterRepository.prefetch()
             wsJob =
                 viewModelScope.launch(Dispatchers.IO) {
                     try {
@@ -276,17 +296,19 @@ class LivePlayerViewModel
                     }
                 }
 
-            viewModelScope.launch {
-                runCatching {
-                    dev.frost819.newbv.biliapi.http.BiliLiveHttpApi
-                        .getLiveDanmuHistory(realRoomId)
-                        .data
-                }.onSuccess { history ->
-                    history?.room?.forEach { item ->
-                        sendDanmaku(item.text, item.uid)
+            danmakuHistoryJob =
+                viewModelScope.launch {
+                    runCatching {
+                        dev.frost819.newbv.biliapi.http.BiliLiveHttpApi
+                            .getLiveDanmuHistory(realRoomId)
+                            .data
+                    }.onSuccess { history ->
+                        if (danmakuPlayer !== player || _uiState.value.realRoomId != realRoomId) return@launch
+                        history?.room?.forEach { item ->
+                            sendDanmaku(item.text, item.uid)
+                        }
                     }
                 }
-            }
         }
 
         /**
@@ -360,6 +382,7 @@ class LivePlayerViewModel
             mode: Int = 1,
             textColor: Int = 0xFFFFFF,
         ) {
+            val player = danmakuPlayer ?: return
             if (danmakuFilterRepository.shouldDropLive(content = content, mid = mid)) return
             val data =
                 buildLiveDanmakuData(
@@ -368,9 +391,9 @@ class LivePlayerViewModel
                     mid = mid,
                     mode = mode,
                     textColor = textColor,
-                    position = danmakuPlayer?.getCurrentTimeMs() ?: 0,
+                    position = player.getCurrentTimeMs(),
                 )
-            danmakuPlayer?.send(data)
+            player.send(data)
         }
 
         /**
@@ -547,7 +570,7 @@ class LivePlayerViewModel
          * 弹幕播放器由 [DanmakuViewModel] 管理释放，此处不释放。
          */
         fun detachPlayer() {
-            wsJob?.cancel()
+            disconnectDanmaku()
             stopDebugInfoUpdater()
             videoPlayer?.release()
             videoPlayer = null

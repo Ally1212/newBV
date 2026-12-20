@@ -29,6 +29,7 @@ import dev.frost819.newbv.app.ui.component.videocard.SmallVideoCard
 import dev.frost819.newbv.app.ui.component.videocard.VideoCardData
 import dev.frost819.newbv.app.ui.navigation.UserSpaceRoute
 import dev.frost819.newbv.app.ui.navigation.navigateFromVideoCard
+import dev.frost819.newbv.app.ui.navigation.withSignedInAccount
 import dev.frost819.newbv.app.util.formatHourMinSec
 import dev.frost819.newbv.app.viewmodel.common.CollectWatchLaterEffects
 import dev.frost819.newbv.app.viewmodel.common.WatchLaterViewModel
@@ -145,7 +146,13 @@ fun HistoryScreen(
                     item.mid?.let { mid ->
                         { navController.navigate(UserSpaceRoute(mid = mid, name = item.author)) }
                     },
-                onAddWatchLater = { watchLaterViewModel.addToView(aid = item.oid) },
+                onAddWatchLater = {
+                    navController.withSignedInAccount {
+                        watchLaterViewModel.addToView(
+                            aid = item.oid,
+                        )
+                    }
+                },
             )
         }
 
@@ -155,6 +162,7 @@ fun HistoryScreen(
                 isError = state.historyError,
                 hasMore = state.historyHasMore,
                 itemsIsEmpty = state.historyItems.isEmpty(),
+                emptyTitle = "还没有观看记录",
                 onRetry = { viewModel.loadHistory() },
             )
         }

@@ -50,6 +50,7 @@ import dev.frost819.newbv.app.ui.component.videocard.SmallVideoCard
 import dev.frost819.newbv.app.ui.component.videocard.VideoCardData
 import dev.frost819.newbv.app.ui.navigation.UserSpaceRoute
 import dev.frost819.newbv.app.ui.navigation.navigateFromVideoCard
+import dev.frost819.newbv.app.ui.navigation.withSignedInAccount
 import dev.frost819.newbv.app.util.ToastUtils
 import dev.frost819.newbv.app.util.formatHourMinSec
 import dev.frost819.newbv.app.util.toWanString
@@ -135,7 +136,7 @@ private fun UserSpaceScreen(
             UserSpaceHeader(
                 state = state,
                 focusSaver = focusSaver,
-                onToggleFollow = { viewModel.toggleFollow() },
+                onToggleFollow = { navController.withSignedInAccount { viewModel.toggleFollow() } },
             )
         }
 
@@ -174,7 +175,13 @@ private fun UserSpaceScreen(
                     navController.navigateFromVideoCard(cardData, forceDetail = true)
                 },
                 onGoToUpPage = {},
-                onAddWatchLater = { watchLaterViewModel.addToView(aid = video.aid) },
+                onAddWatchLater = {
+                    navController.withSignedInAccount {
+                        watchLaterViewModel.addToView(
+                            aid = video.aid,
+                        )
+                    }
+                },
             )
         }
 
@@ -184,6 +191,7 @@ private fun UserSpaceScreen(
                 isError = state.error,
                 hasMore = state.hasMore,
                 itemsIsEmpty = state.videos.isEmpty(),
+                emptyTitle = "这位 UP 主暂无投稿",
                 onRetry = { viewModel.loadVideos(mid) },
             )
         }

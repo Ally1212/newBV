@@ -1,7 +1,6 @@
 package dev.frost819.newbv.app.ui.screen.personal
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,11 +14,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import dev.frost819.newbv.app.ui.component.ContentStateKind
+import dev.frost819.newbv.app.ui.component.ContentStatePanel
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.ListFooterTip
 import dev.frost819.newbv.app.ui.component.TvLazyVerticalGrid
@@ -72,15 +72,7 @@ fun ToViewScreen(
     }
 
     if (viewModel.toViewItems.isEmpty() && !state.toViewLoading && !state.toViewError) {
-        Box(
-            modifier = modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center,
-        ) {
-            androidx.tv.material3.Text(
-                text = "没有稍后再看的视频",
-                color = androidx.tv.material3.MaterialTheme.colorScheme.onSurface,
-            )
-        }
+        ContentStatePanel(ContentStateKind.Empty, "稍后再看列表是空的", modifier.fillMaxSize())
         return
     }
 
@@ -196,6 +188,7 @@ fun ToViewScreen(
                 isError = state.toViewError,
                 hasMore = false,
                 itemsIsEmpty = viewModel.toViewItems.isEmpty(),
+                emptyTitle = "稍后再看列表是空的",
                 onRetry = { viewModel.loadToView() },
             )
         }

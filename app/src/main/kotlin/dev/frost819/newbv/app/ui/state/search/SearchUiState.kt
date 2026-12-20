@@ -1,6 +1,5 @@
 package dev.frost819.newbv.app.ui.state.search
 
-import dev.frost819.newbv.biliapi.entity.search.Hotword
 import dev.frost819.newbv.biliapi.repositories.SearchFilterDuration
 import dev.frost819.newbv.biliapi.repositories.SearchFilterOrderType
 import dev.frost819.newbv.biliapi.repositories.SearchType
@@ -12,21 +11,11 @@ import dev.frost819.newbv.data.db.entity.SearchHistoryEntity
  * 搜索输入页 UI 状态。
  *
  * @param keyword 当前输入的关键词
- * @param hotwords 热搜词列表
- * @param suggests 搜索建议列表（keyword 非空时显示）
  * @param histories 搜索历史列表
- * @param isLoadingHotwords 是否正在加载热搜
- * @param isLoadingSuggests 是否正在加载建议
- * @param hotwordsError 热搜加载是否失败
  */
 data class SearchInputUiState(
     val keyword: String = "",
-    val hotwords: List<Hotword> = emptyList(),
-    val suggests: List<String> = emptyList(),
     val histories: List<SearchHistoryEntity> = emptyList(),
-    val isLoadingHotwords: Boolean = false,
-    val isLoadingSuggests: Boolean = false,
-    val hotwordsError: Boolean = false,
 )
 
 /**

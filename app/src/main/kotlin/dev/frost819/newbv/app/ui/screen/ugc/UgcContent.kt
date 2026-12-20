@@ -20,7 +20,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -94,7 +93,6 @@ fun UgcContent(
     viewModel: UgcViewModel = hiltViewModel(),
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(UgcTabItem.Douga) }
-    var focusOnContent by remember { mutableStateOf(false) }
     val uiState by viewModel.uiState.collectAsState()
 
     Material3Scaffold(
@@ -103,7 +101,6 @@ fun UgcContent(
                 modifier = Modifier.focusRequester(navFocusRequester),
                 items = UgcTabItem.entries.toList(),
                 selectedIndex = UgcTabItem.entries.indexOf(selectedTab),
-                isLargePadding = !focusOnContent,
                 onSelectedChanged = { nav ->
                     val tab = nav as UgcTabItem
                     if (tab != selectedTab) {
@@ -122,7 +119,6 @@ fun UgcContent(
             modifier =
                 Modifier
                     .padding(innerPadding)
-                    .onFocusChanged { focusOnContent = it.hasFocus }
                     .onPreviewKeyEvent { event ->
                         if (event.key == Key.Menu && event.type == KeyEventType.KeyUp) {
                             viewModel.refresh()
@@ -211,6 +207,7 @@ private fun UgcGrid(
                 isError = state.error,
                 hasMore = state.hasMore,
                 itemsIsEmpty = state.items.isEmpty(),
+                emptyTitle = "这个分区暂无视频",
                 onRetry = { viewModel.loadMore() },
             )
         }

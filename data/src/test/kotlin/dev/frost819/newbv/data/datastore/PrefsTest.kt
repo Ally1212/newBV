@@ -118,6 +118,12 @@ class PrefsTest {
     }
 
     @Test
+    fun `enabled danmaku types preserve an explicit choice`() {
+        Prefs.defaultDanmakuTypes = listOf(DanmakuType.Rolling)
+        assertThat(Prefs.defaultDanmakuTypes).containsExactly(DanmakuType.Rolling)
+    }
+
+    @Test
     fun `default danmakuMask is false`() {
         assertThat(Prefs.defaultDanmakuMask).isFalse()
     }
@@ -208,13 +214,8 @@ class PrefsTest {
     }
 
     @Test
-    fun `default danmakuTypes contains All Rolling Top Bottom`() {
-        assertThat(Prefs.defaultDanmakuTypes).containsExactly(
-            DanmakuType.All,
-            DanmakuType.Rolling,
-            DanmakuType.Top,
-            DanmakuType.Bottom,
-        )
+    fun `default danmaku types are disabled`() {
+        assertThat(Prefs.defaultDanmakuTypes).isEmpty()
     }
 
     // ===== 读写测试 =====

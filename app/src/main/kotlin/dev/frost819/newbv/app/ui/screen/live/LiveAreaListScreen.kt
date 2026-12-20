@@ -222,6 +222,7 @@ private fun LiveAreaListScreen(
                     isError = state.isError,
                     hasMore = state.hasMore,
                     itemsIsEmpty = state.items.isEmpty(),
+                    emptyTitle = "这个分区暂无直播",
                     onRetry = { viewModel.loadMore() },
                 )
             }

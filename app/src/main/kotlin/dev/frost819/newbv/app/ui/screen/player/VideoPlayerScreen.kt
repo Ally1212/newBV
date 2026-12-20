@@ -34,6 +34,7 @@ import dev.frost819.newbv.app.ui.component.videocard.isPgc
 import dev.frost819.newbv.app.ui.navigation.UserSpaceRoute
 import dev.frost819.newbv.app.ui.navigation.navigateFromVideoCard
 import dev.frost819.newbv.app.ui.navigation.navigateToVideoDetailFromPlayer
+import dev.frost819.newbv.app.ui.navigation.withSignedInAccount
 import dev.frost819.newbv.app.ui.state.player.PlayerState
 import dev.frost819.newbv.app.util.ToastUtils
 import dev.frost819.newbv.app.util.VideoShotImageCache
@@ -79,6 +80,7 @@ fun VideoPlayerScreen(
     val uiState by playerViewModel.uiState.collectAsState()
     val seekerState = playerViewModel.seekerState.collectAsState()
     val danmakuState by danmakuViewModel.danmakuState.collectAsState()
+    val danmakuEnabled = danmakuState.enabledTypes.isNotEmpty()
     val danmakuMask by danmakuViewModel.danmakuMask.collectAsState()
     val videoListState by videoListViewModel.videoListState.collectAsState()
     val subtitleState by subtitleViewModel.subtitleState.collectAsState()
@@ -206,8 +208,11 @@ fun VideoPlayerScreen(
     }
 
     // 弹幕运行同步：视频播放中且未缓冲时弹幕运行，其余情况（暂停/出错/结束/缓冲）暂停
-    LaunchedEffect(uiState.playerState, uiState.isBuffering) {
-        if (uiState.playerState == PlayerState.Playing && !uiState.isBuffering) {
+    LaunchedEffect(danmakuEnabled) {
+        if (danmakuEnabled) danmakuViewModel.init()
+    }
+    LaunchedEffect(danmakuEnabled, danmakuPlayer, uiState.playerState, uiState.isBuffering) {
+        if (danmakuEnabled && uiState.playerState == PlayerState.Playing && !uiState.isBuffering) {
             danmakuViewModel.play()
         } else {
             danmakuViewModel.pause()
@@ -215,7 +220,7 @@ fun VideoPlayerScreen(
     }
 
     // 弹幕倍速同步：初始默认倍速、菜单/快捷键切换、播放器重建等所有路径统一由播放速度状态驱动
-    LaunchedEffect(uiState.playSpeed) {
+    LaunchedEffect(uiState.playSpeed, danmakuPlayer) {
         danmakuViewModel.updateSpeed(uiState.playSpeed)
     }
 
@@ -391,12 +396,12 @@ fun VideoPlayerScreen(
             }
 
             // 弹幕层
-            if (danmakuPlayer != null) {
+            if (danmakuPlayer != null && danmakuEnabled) {
                 DanmakuPlayerCompose(
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .alpha(if (danmakuState.enabledTypes.isNotEmpty()) danmakuState.alpha else 0f)
+                            .alpha(danmakuState.alpha)
                             .danmakuMask(
                                 frame = currentDanmakuMaskFrame,
                                 aspectRatio = aspectRatio,
@@ -410,10 +415,10 @@ fun VideoPlayerScreen(
     if (showInteractionDialog) {
         VideoInteractionDialog(
             actionState = sharedState?.takeIf { it.aid == uiState.aid },
-            onLike = { playerViewModel.toggleVideoLike() },
-            onCoin = { playerViewModel.sendVideoCoin() },
-            onFavorite = { playerViewModel.toggleVideoFavorite() },
-            onOneClickTriple = { playerViewModel.oneClickTripleAction() },
+            onLike = { navController.withSignedInAccount { playerViewModel.toggleVideoLike() } },
+            onCoin = { navController.withSignedInAccount { playerViewModel.sendVideoCoin() } },
+            onFavorite = { navController.withSignedInAccount { playerViewModel.toggleVideoFavorite() } },
+            onOneClickTriple = { navController.withSignedInAccount { playerViewModel.oneClickTripleAction() } },
             onDismiss = { dismissInteraction() },
             onShortcutAction = { action ->
                 if (action == PlayerCustomShortcutAction.OpenInteraction) {

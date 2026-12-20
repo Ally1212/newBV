@@ -48,6 +48,10 @@ fun LivePlayerScreen(
     val danmakuPlayer = danmakuViewModel.danmakuPlayer
 
     val danmakuEnabled = danmakuState.enabledTypes.isNotEmpty()
+    LaunchedEffect(danmakuEnabled, danmakuPlayer) {
+        if (danmakuEnabled && danmakuPlayer == null) danmakuViewModel.init()
+        viewModel.attachDanmakuPlayer(if (danmakuEnabled) danmakuViewModel.danmakuPlayer else null)
+    }
 
     // 双击退出：TV 遥控器（Controller onBack）和非 TV（BackHandler）共用同一计时器
     val handleBack =

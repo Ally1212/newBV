@@ -40,6 +40,10 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import dev.frost819.newbv.R
+import dev.frost819.newbv.app.ui.component.ContentStateKind
+import dev.frost819.newbv.app.ui.component.ContentStatePanel
+import dev.frost819.newbv.app.ui.component.LoadingTip
+import dev.frost819.newbv.app.ui.component.StateActionButton
 import dev.frost819.newbv.app.ui.component.focusSaverItem
 import dev.frost819.newbv.app.ui.component.rememberFocusSaver
 import dev.frost819.newbv.app.viewmodel.user.UserSwitchViewModel
@@ -94,29 +98,20 @@ fun UserSwitchScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(text = stringResource(R.string.login_requesting))
+                    LoadingTip()
                 }
             } else if (uiState.users.isEmpty()) {
-                Box(
+                ContentStatePanel(
+                    kind = ContentStateKind.SignIn,
+                    title = stringResource(R.string.user_switch_no_users),
                     modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = stringResource(R.string.user_switch_no_users),
-                            style = MaterialTheme.typography.headlineMedium,
-                        )
-                        Spacer(modifier = Modifier.height(24.dp))
-                        Button(
-                            onClick = onNavigateLogin,
-                            modifier =
-                                Modifier
-                                    .focusSaverItem(focusSaver, "add_user_empty")
-                                    .touchClickable(onClick = onNavigateLogin),
-                        ) {
-                            Text(text = stringResource(R.string.user_switch_add))
-                        }
-                    }
+                    StateActionButton(
+                        label = stringResource(R.string.user_switch_add),
+                        icon = Icons.Default.Add,
+                        onClick = onNavigateLogin,
+                        modifier = Modifier.focusSaverItem(focusSaver, "add_user_empty"),
+                    )
                 }
             } else {
                 LazyColumn(

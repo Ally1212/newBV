@@ -8,11 +8,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -64,7 +62,11 @@ import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import dev.frost819.newbv.app.entity.player.shortcut.PlayerCustomShortcutAction
+import dev.frost819.newbv.app.ui.component.ContentStateKind
+import dev.frost819.newbv.app.ui.component.ContentStatePanel
 import dev.frost819.newbv.app.ui.component.ListFooterTip
+import dev.frost819.newbv.app.ui.component.LoadingTip
+import dev.frost819.newbv.app.ui.component.RetryButton
 import dev.frost819.newbv.app.ui.component.player.playerCustomShortcutKeyInterceptor
 import dev.frost819.newbv.app.util.ToastUtils
 import dev.frost819.newbv.app.util.formatCommentTime
@@ -342,7 +344,7 @@ private fun CommentsContent(
         when {
             state.loading -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("评论加载中…")
+                    LoadingTip()
                 }
             }
             state.error && state.comments.isEmpty() -> {
@@ -350,24 +352,15 @@ private fun CommentsContent(
                 LaunchedEffect(Unit) {
                     runCatching { retryFocusRequester.requestFocus() }
                 }
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("评论加载失败")
-                        Spacer(Modifier.height(12.dp))
-                        DialogActionButton(
-                            text = "重试",
-                            icon = Icons.Outlined.Refresh,
-                            onClick = onRefresh,
-                            focusRequester = retryFocusRequester,
-                        )
-                    }
+                ContentStatePanel(ContentStateKind.Error, "评论加载失败", Modifier.fillMaxSize()) {
+                    RetryButton(onClick = onRefresh, focusRequester = retryFocusRequester)
                 }
             }
+
             state.comments.isEmpty() -> {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("暂无评论")
-                }
+                ContentStatePanel(ContentStateKind.Empty, "暂无评论", Modifier.fillMaxSize())
             }
+
             else -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),

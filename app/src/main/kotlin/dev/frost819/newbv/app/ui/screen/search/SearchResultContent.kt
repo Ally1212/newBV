@@ -63,6 +63,7 @@ import dev.frost819.newbv.app.ui.navigation.LivePlayerRoute
 import dev.frost819.newbv.app.ui.navigation.PgcFeatureRoute
 import dev.frost819.newbv.app.ui.navigation.UserSpaceRoute
 import dev.frost819.newbv.app.ui.navigation.navigateFromVideoCard
+import dev.frost819.newbv.app.ui.navigation.withSignedInAccount
 import dev.frost819.newbv.app.ui.state.search.SearchResultItem
 import dev.frost819.newbv.app.ui.state.search.TypedSearchResult
 import dev.frost819.newbv.app.util.formatHourMinSec
@@ -192,7 +193,6 @@ fun SearchResultContent(
             TopNav(
                 modifier = Modifier.focusRequester(tabRowFocusRequester),
                 items = SearchType.entries.map { SearchTypeNavItem(it) },
-                isLargePadding = !focusOnContent,
                 onSelectedChanged = { item ->
                     viewModel.switchType((item as SearchTypeNavItem).type)
                 },
@@ -262,7 +262,13 @@ fun SearchResultContent(
                                 onGoToUpPage = {
                                     navController.navigate(UserSpaceRoute(mid = v.mid, name = v.author))
                                 },
-                                onAddWatchLater = { watchLaterViewModel.addToView(aid = v.aid) },
+                                onAddWatchLater = {
+                                    navController.withSignedInAccount {
+                                        watchLaterViewModel.addToView(
+                                            aid = v.aid,
+                                        )
+                                    }
+                                },
                             )
                         }
                         is SearchResultItem.PgcItem -> {
@@ -335,6 +341,7 @@ fun SearchResultContent(
                         isError = activeResult.error,
                         hasMore = activeResult.hasMore,
                         itemsIsEmpty = activeResult.items.isEmpty(),
+                        emptyTitle = "没有找到相关内容",
                         onRetry = { viewModel.loadMore(activeResult.type) },
                     )
                 }

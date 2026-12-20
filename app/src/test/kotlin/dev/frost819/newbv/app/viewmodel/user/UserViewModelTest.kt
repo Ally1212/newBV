@@ -73,14 +73,15 @@ class UserViewModelTest {
     fun `uiState reflects account repository state`() =
         runTest(testDispatcher) {
             viewModel = UserViewModel(accountRepository)
-            advanceUntilIdle()
 
             viewModel.uiState.test {
-                skipItems(1)
                 val state = awaitItem()
                 assertThat(state.isLogin).isTrue()
                 assertThat(state.uid).isEqualTo(100L)
                 assertThat(state.username).isEqualTo("tester")
+                val accountState = accountRepository.uiState as MutableStateFlow<AccountUiState>
+                accountState.value = AccountUiState()
+                assertThat(awaitItem().isLogin).isFalse()
                 cancelAndIgnoreRemainingEvents()
             }
         }

@@ -1,18 +1,34 @@
 package dev.frost819.newbv.app.ui.component
 
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SdkSuppress
 import com.google.common.truth.Truth.assertThat
+import dev.frost819.newbv.core.theme.BVTheme
+import dev.frost819.newbv.core.theme.ThemeMode
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,7 +69,6 @@ class TopNavTest {
             dev.frost819.newbv.core.theme.BVTheme {
                 TopNav(
                     items = items,
-                    isLargePadding = true,
                     onClick = { clicked.set(it.displayName) },
                 )
             }
@@ -67,12 +82,60 @@ class TopNavTest {
         assertThat(clicked.get()).isEqualTo("推荐")
     }
 
+    @Test
+    @SdkSuppress(minSdkVersion = 26)
+    fun darkTheme_keepsBlueSelectionAfterFocusLeaves() {
+        verifySelectionColors(ThemeMode.Dark, Color(0xFFADC8F8), Color(0xFF253550))
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = 26)
+    fun lightTheme_keepsBlueSelectionAfterFocusLeaves() {
+        verifySelectionColors(ThemeMode.Light, Color(0xFF35588F), Color(0xFFE6EEFB))
+    }
+
+    private fun verifySelectionColors(
+        themeMode: ThemeMode,
+        focusedColor: Color,
+        restingColor: Color,
+    ) {
+        composeRule.setContent {
+            BVTheme(themeMode = themeMode) {
+                Column {
+                    TopNav(items = items)
+                    Box(Modifier.size(32.dp).testTag("content").focusable())
+                }
+            }
+        }
+
+        val tab = composeRule.onNodeWithText("推荐")
+        tab.requestFocus()
+        tab.assertIsFocused().assertIsSelected()
+        assertThat(selectionFill(tab)).isEqualTo(focusedColor.toArgb())
+
+        composeRule.mainClock.autoAdvance = false
+        tab.performKeyInput { pressKey(Key.DirectionRight) }
+        composeRule.mainClock.advanceTimeBy(32)
+        val nextTab = composeRule.onNodeWithText("热门")
+        nextTab.assertIsFocused().assertIsSelected()
+        assertThat(selectionFill(nextTab)).isEqualTo(focusedColor.toArgb())
+        composeRule.mainClock.autoAdvance = true
+
+        composeRule.onNodeWithTag("content").requestFocus().assertIsFocused()
+        nextTab.assertIsSelected()
+        assertThat(selectionFill(nextTab)).isEqualTo(restingColor.toArgb())
+    }
+
+    private fun selectionFill(tab: SemanticsNodeInteraction): Int {
+        val pixels = tab.captureToImage().toPixelMap()
+        return pixels[pixels.width / 8, pixels.height / 2].toArgb()
+    }
+
     private fun setContent(selected: AtomicReference<String?>) {
         composeRule.setContent {
             dev.frost819.newbv.core.theme.BVTheme {
                 TopNav(
                     items = items,
-                    isLargePadding = true,
                     onSelectedChanged = { selected.set(it.displayName) },
                 )
             }

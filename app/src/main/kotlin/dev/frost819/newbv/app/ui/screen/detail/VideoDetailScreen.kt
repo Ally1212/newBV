@@ -72,6 +72,8 @@ import androidx.tv.material3.SuggestionChipDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
+import dev.frost819.newbv.app.ui.component.ContentStateKind
+import dev.frost819.newbv.app.ui.component.ContentStatePanel
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.LoadingTip
 import dev.frost819.newbv.app.ui.component.RetryButton
@@ -89,6 +91,7 @@ import dev.frost819.newbv.app.ui.navigation.UserSpaceRoute
 import dev.frost819.newbv.app.ui.navigation.VideoDetailRoute
 import dev.frost819.newbv.app.ui.navigation.VideoPlayerRoute
 import dev.frost819.newbv.app.ui.navigation.navigateFromVideoCard
+import dev.frost819.newbv.app.ui.navigation.withSignedInAccount
 import dev.frost819.newbv.app.util.ToastUtils
 import dev.frost819.newbv.app.util.toWanString
 import dev.frost819.newbv.app.viewmodel.comment.CommentViewModel
@@ -200,23 +203,13 @@ private fun ErrorScreen(
     LaunchedEffect(Unit) {
         runCatching { focusRequester.requestFocus() }
     }
-    Box(
+    ContentStatePanel(
+        kind = ContentStateKind.Error,
+        title = "加载失败",
+        description = message.takeUnless { it == "加载失败" },
         modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(
-                text = message.ifBlank { "加载失败" },
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            RetryButton(
-                onClick = onRetry,
-                focusRequester = focusRequester,
-            )
-        }
+        RetryButton(onClick = onRetry, focusRequester = focusRequester)
     }
 }
 
@@ -256,17 +249,19 @@ private fun VideoDetailContent(
             isCoined = state.isCoined,
             isFavorite = state.isFavorite,
             isFollowing = state.isFollowing,
-            onToggleLike = { viewModel.toggleLike(!state.isLiked) },
-            onSendCoin = { viewModel.sendCoin() },
-            onOneClickTriple = { viewModel.oneClickTripleAction() },
+            onToggleLike = { navController.withSignedInAccount { viewModel.toggleLike(!state.isLiked) } },
+            onSendCoin = { navController.withSignedInAccount { viewModel.sendCoin() } },
+            onOneClickTriple = { navController.withSignedInAccount { viewModel.oneClickTripleAction() } },
             onToggleFavorite = {
-                if (state.isFavorite) {
-                    showFavoriteDialog = true
-                } else {
-                    viewModel.toggleFavorite()
+                navController.withSignedInAccount {
+                    if (state.isFavorite) {
+                        showFavoriteDialog = true
+                    } else {
+                        viewModel.toggleFavorite()
+                    }
                 }
             },
-            onToggleFollow = { viewModel.toggleFollow() },
+            onToggleFollow = { navController.withSignedInAccount { viewModel.toggleFollow() } },
             onShowComments = { showCommentsDialog = true },
             onClickTag = { tag ->
                 navController.navigate(SearchResultRoute(keyword = tag.name))
@@ -1133,7 +1128,13 @@ private fun RelatedVideoRow(
                                 )
                             }
                         },
-                    onAddWatchLater = { watchLaterViewModel.addToView(aid = video.aid) },
+                    onAddWatchLater = {
+                        navController.withSignedInAccount {
+                            watchLaterViewModel.addToView(
+                                aid = video.aid,
+                            )
+                        }
+                    },
                 )
             }
         }

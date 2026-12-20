@@ -1,7 +1,9 @@
 package dev.frost819.newbv.app.ui.component.videocard
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,12 +26,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -41,10 +52,15 @@ import androidx.tv.material3.IconButton
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import dev.frost819.newbv.R
+import dev.frost819.newbv.app.ui.component.navigationSelectionColors
+import dev.frost819.newbv.core.focus.isConfirm
 import dev.frost819.newbv.core.focus.touchClickable
 import dev.frost819.newbv.core.interaction.InputMethod
 import dev.frost819.newbv.core.interaction.currentInputMethod
+import kotlinx.coroutines.delay
 
 /**
  * 小型视频卡片。
@@ -75,10 +91,12 @@ fun SmallVideoCard(
     onGoToUpPage: (() -> Unit)? = null,
     onRemoveWatchLater: (() -> Unit)? = null,
 ) {
-    var showActions by remember { mutableStateOf(false) }
-    var releaseLongPress by remember { mutableStateOf(false) }
-    val firstButtonRequester = remember { FocusRequester() }
-    val isTouchMode = currentInputMethod() == InputMethod.Touch
+    var showActions by remember(data.avid) { mutableStateOf(false) }
+    var centerKeyPressed by remember(data.avid) { mutableStateOf(false) }
+    var longPressTriggered by remember(data.avid) { mutableStateOf(false) }
+    val isCoverFocused = remember { mutableStateOf(false) }
+    val shape = MaterialTheme.shapes.large
+    val focusColor = navigationSelectionColors(MaterialTheme.colorScheme.surface).focusedBackground
 
     val hasAnyAction =
         onAddWatchLater != null ||
@@ -86,45 +104,67 @@ fun SmallVideoCard(
             onGoToUpPage != null ||
             onRemoveWatchLater != null
 
-    BackHandler(enabled = showActions) {
-        showActions = false
-    }
-
-    LaunchedEffect(showActions) {
-        if (showActions && hasAnyAction) {
-            firstButtonRequester.requestFocus()
-        } else if (!showActions) {
-            releaseLongPress = false
+    LaunchedEffect(centerKeyPressed, hasAnyAction, showActions) {
+        if (centerKeyPressed && hasAnyAction && !showActions) {
+            delay(600L)
+            if (centerKeyPressed) {
+                longPressTriggered = true
+                showActions = true
+            }
         }
     }
 
     Column(modifier = modifier.fillMaxWidth()) {
         Card(
             onClick = { if (!showActions) onClick() },
-            onLongClick = {
-                if (hasAnyAction) showActions = true
-            },
+            onLongClick = if (hasAnyAction) ({ showActions = true }) else null,
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .aspectRatio(1.6f)
-                    .touchClickable(
-                        onClick = { if (!showActions) onClick() },
-                        onLongClick = { if (hasAnyAction) showActions = true },
-                    ).onFocusChanged { focusState ->
+                    .onFocusChanged { focusState ->
+                        isCoverFocused.value = focusState.isFocused
                         if (!focusState.hasFocus) showActions = false
-                    },
-            shape = CardDefaults.shape(MaterialTheme.shapes.large),
+                    }.onPreviewKeyEvent { event ->
+                        if (!event.isConfirm()) return@onPreviewKeyEvent false
+                        when (event.type) {
+                            KeyEventType.KeyDown -> {
+                                centerKeyPressed = true
+                                false
+                            }
+                            KeyEventType.KeyUp -> {
+                                centerKeyPressed = false
+                                if (longPressTriggered) {
+                                    longPressTriggered = false
+                                    true
+                                } else {
+                                    false
+                                }
+                            }
+                            else -> false
+                        }
+                    }.touchClickable(
+                        onClick = { if (!showActions) onClick() },
+                        onLongClick = if (hasAnyAction) ({ showActions = true }) else null,
+                    ),
+            shape = CardDefaults.shape(shape),
+            scale = CardDefaults.scale(focusedScale = 1.025f),
             border =
                 CardDefaults.border(
                     focusedBorder =
                         Border(
-                            border = androidx.compose.foundation.BorderStroke(3.dp, MaterialTheme.colorScheme.border),
-                            shape = MaterialTheme.shapes.large,
+                            border = androidx.compose.foundation.BorderStroke(6.dp, focusColor),
+                            shape = shape,
                         ),
                 ),
         ) {
-            if (showActions) {
+            if (showActions && hasAnyAction) {
+                var releaseLongPress by remember { mutableStateOf(false) }
+                val firstButtonRequester = remember { FocusRequester() }
+                val isTouchMode = currentInputMethod() == InputMethod.Touch
+                BackHandler { showActions = false }
+                LaunchedEffect(Unit) { firstButtonRequester.requestFocus() }
+
                 Row(
                     modifier =
                         Modifier
@@ -291,6 +331,7 @@ fun SmallVideoCard(
         CardInfo(
             modifier = Modifier.fillMaxWidth(),
             title = data.title,
+            titleFocused = isCoverFocused,
             upName = data.upName,
             pubTime = data.pubTime,
         )
@@ -311,37 +352,40 @@ private fun CardCover(
     time: String,
     progress: Float? = null,
 ) {
+    val context = LocalContext.current
+    val coverRequest =
+        remember(context, cover) {
+            ImageRequest
+                .Builder(context)
+                .data(cover)
+                .crossfade(false)
+                .build()
+        }
     Box(
-        modifier =
-            modifier
-                .fillMaxSize()
-                .clip(MaterialTheme.shapes.large),
+        modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.BottomCenter,
     ) {
         AsyncImage(
             modifier =
                 Modifier
-                    .fillMaxSize()
-                    .clip(MaterialTheme.shapes.large),
-            model = cover,
+                    .matchParentSize()
+                    .drawWithCache {
+                        val height = 48.dp.toPx().coerceAtMost(size.height)
+                        val top = size.height - height
+                        val scrim =
+                            Brush.verticalGradient(
+                                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.5f)),
+                                startY = top,
+                                endY = size.height,
+                            )
+                        onDrawWithContent {
+                            drawContent()
+                            drawRect(scrim, topLeft = Offset(0f, top), size = Size(size.width, height))
+                        }
+                    },
+            model = coverRequest,
             contentDescription = null,
             contentScale = ContentScale.Crop,
-        )
-
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            colors =
-                                listOf(
-                                    Color.Transparent,
-                                    Color.Black.copy(alpha = 0.5f),
-                                ),
-                        ),
-                    ),
         )
 
         Row(
@@ -411,28 +455,26 @@ private fun CardCover(
     }
 }
 
+@Composable
+internal fun smallVideoCardFocusViewportPadding() = 92.dp * LocalDensity.current.fontScale.coerceAtLeast(1f) + 28.dp
+
 /**
  * 卡片信息区域。
  *
- * 标题（2 行省略）+ UP 主名 + 发布时间。
+ * 单行标题在持续聚焦时循环，下面显示 UP 主名和发布时间。
  */
 @Composable
 private fun CardInfo(
     modifier: Modifier = Modifier,
     title: String,
+    titleFocused: State<Boolean>,
     upName: String,
     pubTime: String?,
 ) {
     Column(
         modifier = modifier.padding(vertical = 6.dp),
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        VideoCardTitle(title = title, focused = titleFocused)
         Spacer(Modifier.height(4.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -461,6 +503,45 @@ private fun CardInfo(
             )
         }
     }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun VideoCardTitle(
+    title: String,
+    focused: State<Boolean>,
+) {
+    val isFocused = focused.value
+    var allowMarquee by remember(title) { mutableStateOf(false) }
+    LaunchedEffect(isFocused, title) {
+        allowMarquee = false
+        if (isFocused) {
+            delay(1_150)
+            allowMarquee = true
+        }
+    }
+    val marquee = isFocused && allowMarquee
+    Text(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .then(
+                    if (marquee) {
+                        Modifier.basicMarquee(
+                            iterations = Int.MAX_VALUE,
+                            repeatDelayMillis = 1_150,
+                            initialDelayMillis = 0,
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
+        text = title,
+        style = MaterialTheme.typography.titleMedium,
+        softWrap = false,
+        maxLines = 1,
+        overflow = if (marquee) TextOverflow.Clip else TextOverflow.Ellipsis,
+    )
 }
 
 // region Previews
@@ -494,7 +575,12 @@ private fun SmallVideoCardPreview() {
 private fun CardCoverPreview() {
     dev.frost819.newbv.core.theme.BVTheme {
         Box(modifier = Modifier.width(380.dp)) {
-            Box(modifier = Modifier.aspectRatio(1.6f)) {
+            Box(
+                modifier =
+                    Modifier
+                        .aspectRatio(1.6f)
+                        .clip(MaterialTheme.shapes.large),
+            ) {
                 CardCover(
                     cover = "",
                     play = "12.3万",
@@ -514,6 +600,7 @@ private fun CardInfoPreview() {
         Box(modifier = Modifier.width(380.dp)) {
             CardInfo(
                 title = "这是一个测试视频标题，可能会很长很长很长很长很长",
+                titleFocused = remember { mutableStateOf(false) },
                 upName = "测试UP主名称",
                 pubTime = "7月29日",
             )

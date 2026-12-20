@@ -12,7 +12,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -25,24 +24,25 @@ import dev.frost819.newbv.app.ui.component.VideoGridSkeleton
 import dev.frost819.newbv.app.ui.component.focusSaverItem
 import dev.frost819.newbv.app.ui.component.videocard.SmallVideoCard
 import dev.frost819.newbv.app.ui.component.videocard.VideoCardData
+import dev.frost819.newbv.app.ui.component.videocard.smallVideoCardFocusViewportPadding
 import dev.frost819.newbv.app.ui.navigation.UserSpaceRoute
 import dev.frost819.newbv.app.ui.navigation.navigateFromVideoCard
+import dev.frost819.newbv.app.ui.navigation.withSignedInAccount
 import dev.frost819.newbv.app.util.formatHourMinSec
 import dev.frost819.newbv.app.util.toWanString
 import dev.frost819.newbv.app.viewmodel.common.CollectWatchLaterEffects
 import dev.frost819.newbv.app.viewmodel.common.WatchLaterViewModel
 import dev.frost819.newbv.app.viewmodel.home.HomeViewModel
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 
 /**
  * 热门视频列表页。
  *
- * 4 列网格 + 无限滚动，距离底部 20 条时触发加载更多。
+ * 三列网格，接近底部时加载下一页。
  *
  * 首屏无数据且未出错时显示 [VideoGridSkeleton]，数据到达后网格淡入。
  *
  * @param gridState 网格滚动状态（由 HomeContent 持有，切 Tab 后仍保留位置）。
+ * @param active 只有当前栏目响应分页和操作反馈。
  */
 @Composable
 fun PopularScreen(
@@ -51,23 +51,21 @@ fun PopularScreen(
     navController: NavController,
     focusSaver: FocusSaver,
     gridState: LazyGridState = rememberLazyGridState(),
+    active: Boolean = true,
 ) {
     val state by viewModel.uiState.collectAsState()
+    val focusNavigation =
+        rememberHomeFeedFocusNavigation(gridState, focusSaver, "popular_", state.popularItems.size, active)
     val watchLaterViewModel: WatchLaterViewModel = hiltViewModel()
 
-    CollectWatchLaterEffects(watchLaterViewModel)
+    if (active) CollectWatchLaterEffects(watchLaterViewModel)
 
-    LaunchedEffect(gridState) {
-        snapshotFlow {
-            gridState.layoutInfo.visibleItemsInfo
-                .lastOrNull()
-                ?.index
-        }.distinctUntilChanged()
-            .filter { index ->
-                index != null && index >= state.popularItems.size - 20
-            }.collect {
-                viewModel.loadPopular()
-            }
+    LoadMoreNearHomeFeedEnd(
+        gridState = gridState,
+        itemCount = state.popularItems.size,
+        enabled = active && state.popularHasMore && !state.popularLoading && !state.popularError,
+    ) {
+        viewModel.loadPopular()
     }
 
     // 骨架屏期间网格不参与组合，原先靠「footer item 进入可见区域」触发的首次
@@ -79,7 +77,7 @@ fun PopularScreen(
     }
 
     // 首屏加载用骨架屏替代整屏「加载中…」，出错时仍交给网格内的 footer 显示重试。
-    if (state.popularItems.isEmpty() && !state.popularError) {
+    if (state.popularItems.isEmpty() && !state.popularError && state.popularHasMore) {
         VideoGridSkeleton(
             modifier = modifier,
             columns = VIDEO_GRID_COLUMNS,
@@ -89,16 +87,20 @@ fun PopularScreen(
     }
 
     TvLazyVerticalGrid(
-        modifier = modifier,
+        modifier = modifier.then(focusNavigation.modifier),
         state = gridState,
         columns = GridCells.Fixed(VIDEO_GRID_COLUMNS),
         contentPadding = PaddingValues(24.dp),
         horizontalArrangement = Arrangement.spacedBy(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
+        pivotFraction = null,
+        focusViewportPadding = smallVideoCardFocusViewportPadding(),
+        shortFocusScroll = true,
     ) {
         itemsIndexed(
             items = state.popularItems,
-            key = { index, _ -> index },
+            key = { _, item -> item.aid },
+            contentType = { _, _ -> "video" },
         ) { index, item ->
             val cardData =
                 remember(item) {
@@ -116,7 +118,10 @@ fun PopularScreen(
                     )
                 }
             SmallVideoCard(
-                modifier = Modifier.focusSaverItem(focusSaver, "popular_$index"),
+                modifier =
+                    Modifier
+                        .focusSaverItem(focusSaver, "popular_$index")
+                        .then(focusNavigation.itemModifier(index)),
                 data = cardData,
                 onClick = {
                     navController.navigateFromVideoCard(cardData)
@@ -128,16 +133,23 @@ fun PopularScreen(
                     item.authorMid?.let { mid ->
                         { navController.navigate(UserSpaceRoute(mid = mid, name = item.author)) }
                     },
-                onAddWatchLater = { watchLaterViewModel.addToView(aid = item.aid) },
+                onAddWatchLater = {
+                    navController.withSignedInAccount {
+                        watchLaterViewModel.addToView(
+                            aid = item.aid,
+                        )
+                    }
+                },
             )
         }
 
-        item(span = { GridItemSpan(maxLineSpan) }) {
+        item(contentType = "footer", span = { GridItemSpan(maxLineSpan) }) {
             ListFooterTip(
                 isLoading = state.popularLoading,
                 isError = state.popularError,
                 hasMore = state.popularHasMore,
                 itemsIsEmpty = state.popularItems.isEmpty(),
+                emptyTitle = "暂时没有热门视频",
                 onRetry = { viewModel.loadPopular() },
             )
         }

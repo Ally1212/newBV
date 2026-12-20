@@ -1,18 +1,20 @@
 package dev.frost819.newbv.app.ui.component
 
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -20,6 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
@@ -27,7 +32,6 @@ import androidx.tv.material3.Tab
 import androidx.tv.material3.TabColors
 import androidx.tv.material3.TabDefaults
 import androidx.tv.material3.TabRow
-import androidx.tv.material3.TabRowDefaults
 import androidx.tv.material3.TabRowScope
 import androidx.tv.material3.Text
 import dev.frost819.newbv.core.focus.touchClickable
@@ -40,7 +44,6 @@ import dev.frost819.newbv.core.focus.touchClickable
  *
  * @param items Tab 项列表（已按首选项排序）。
  * @param selectedIndex 当前选中的 Tab 索引（由外部控制，用于导航返回后恢复）。
- * @param isLargePadding 内容区未获焦点时使用较大内边距。
  * @param onSelectedChanged Tab 焦点切换回调。
  * @param onClick Tab 点击回调。
  */
@@ -49,7 +52,6 @@ fun TopNav(
     modifier: Modifier = Modifier,
     items: List<TopNavItem>,
     selectedIndex: Int = 0,
-    isLargePadding: Boolean,
     onSelectedChanged: (TopNavItem) -> Unit = {},
     onClick: (TopNavItem) -> Unit = {},
 ) {
@@ -60,31 +62,27 @@ fun TopNav(
     LaunchedEffect(selectedIndex) {
         selectedTabIndex = selectedIndex
     }
-    val verticalPadding by animateDpAsState(
-        targetValue = if (isLargePadding) 12.dp else 6.dp,
-        label = "top-nav-padding",
-    )
 
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
-                .padding(12.dp, verticalPadding),
+                .padding(12.dp, 8.dp),
         horizontalArrangement = Arrangement.Center,
     ) {
         val colorScheme = MaterialTheme.colorScheme
-        // 胶囊只由 TabRow 的 indicator 绘制，Tab 内不再叠第二层背景或描边；
-        // 文字颜色与对应胶囊底色成对取值，保证亮暗主题都有足够对比度。
+        val selectionColors = navigationSelectionColors(colorScheme.surface)
+        // 文字颜色与胶囊底色成对取值，保证亮暗主题都有足够对比度。
         val tabColors =
             TabDefaults.pillIndicatorTabColors(
                 contentColor = colorScheme.onSurfaceVariant,
                 inactiveContentColor = colorScheme.onSurfaceVariant,
-                selectedContentColor = colorScheme.onSurface,
-                focusedContentColor = colorScheme.onSurfaceVariant,
-                focusedSelectedContentColor = colorScheme.onSecondary,
+                selectedContentColor = selectionColors.content,
+                focusedContentColor = selectionColors.focusedContent,
+                focusedSelectedContentColor = selectionColors.focusedContent,
                 disabledContentColor = colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
                 disabledInactiveContentColor = colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
-                disabledSelectedContentColor = colorScheme.onSurface.copy(alpha = 0.38f),
+                disabledSelectedContentColor = selectionColors.content.copy(alpha = 0.38f),
             )
         TabRow(
             modifier =
@@ -92,16 +90,7 @@ fun TopNav(
                     .focusRestorer(focusRequester),
             selectedTabIndex = selectedTabIndex,
             separator = { Spacer(modifier = Modifier.width(12.dp)) },
-            indicator = { tabPositions, doesTabRowHaveFocus ->
-                tabPositions.getOrNull(selectedTabIndex)?.let { currentTabPosition ->
-                    TabRowDefaults.PillIndicator(
-                        currentTabPosition = currentTabPosition,
-                        doesTabRowHaveFocus = doesTabRowHaveFocus,
-                        activeColor = colorScheme.secondary,
-                        inactiveColor = colorScheme.surfaceVariant,
-                    )
-                }
-            },
+            indicator = { _, _ -> },
         ) {
             items.forEachIndexed { index, tab ->
                 NavItemTab(
@@ -114,11 +103,38 @@ fun TopNav(
                     },
                     onClick = { onClick(tab) },
                     colors = tabColors,
+                    selectionColors = selectionColors,
                 )
             }
         }
     }
 }
+
+internal data class NavigationSelectionColors(
+    val focusedBackground: Color,
+    val focusedContent: Color,
+    val background: Color,
+    val content: Color,
+)
+
+private val DarkTabSelection =
+    NavigationSelectionColors(
+        focusedBackground = Color(0xFFADC8F8),
+        focusedContent = Color(0xFF13294B),
+        background = Color(0xFF253550),
+        content = Color(0xFFDCE8FC),
+    )
+
+private val LightTabSelection =
+    NavigationSelectionColors(
+        focusedBackground = Color(0xFF35588F),
+        focusedContent = Color(0xFFF7FAFF),
+        background = Color(0xFFE6EEFB),
+        content = Color(0xFF233B62),
+    )
+
+internal fun navigationSelectionColors(surface: Color): NavigationSelectionColors =
+    if (surface.luminance() < 0.5f) DarkTabSelection else LightTabSelection
 
 @Composable
 private fun TabRowScope.NavItemTab(
@@ -128,23 +144,36 @@ private fun TabRowScope.NavItemTab(
     onClick: () -> Unit,
     onFocus: () -> Unit,
     colors: TabColors,
+    selectionColors: NavigationSelectionColors,
 ) {
+    var focused by remember { mutableStateOf(false) }
     Tab(
         modifier =
             modifier
+                .padding(horizontal = 8.dp)
+                .onFocusChanged { focused = it.isFocused }
                 .touchClickable(onClick = onClick),
         selected = selected,
         onFocus = onFocus,
         onClick = onClick,
         colors = colors,
     ) {
-        // 用固定高度的 Box 居中文字：直接对 Text 设 height 会把字形顶对齐，
+        // 用固定最小高度的 Box 居中文字：直接对 Text 设 height 会把字形顶对齐，
         // 字体行高与剩余空间不等时文字就偏上，不同字体/字号下表现不一致。
         Box(
             modifier =
                 Modifier
-                    .height(32.dp)
-                    .padding(horizontal = 16.dp),
+                    .heightIn(min = 32.dp)
+                    .focusMagnification(focused)
+                    .background(
+                        color =
+                            when {
+                                focused -> selectionColors.focusedBackground
+                                selected -> selectionColors.background
+                                else -> Color.Transparent
+                            },
+                        shape = CircleShape,
+                    ).padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -177,7 +206,6 @@ private fun TopNavPreview() {
                     DummyTopNavItem("热门"),
                     DummyTopNavItem("动态"),
                 ),
-            isLargePadding = true,
         )
     }
 }

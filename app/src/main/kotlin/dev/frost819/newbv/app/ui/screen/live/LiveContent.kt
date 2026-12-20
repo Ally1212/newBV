@@ -49,15 +49,20 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
+import dev.frost819.newbv.app.ui.component.ContentStateKind
+import dev.frost819.newbv.app.ui.component.ContentStatePanel
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.ListFooterTip
+import dev.frost819.newbv.app.ui.component.LoadingTip
 import dev.frost819.newbv.app.ui.component.RetryButton
+import dev.frost819.newbv.app.ui.component.SignInPrompt
 import dev.frost819.newbv.app.ui.component.TvLazyVerticalGrid
 import dev.frost819.newbv.app.ui.component.focusSaverItem
 import dev.frost819.newbv.app.ui.component.livecard.LiveRoomCard
 import dev.frost819.newbv.app.ui.navigation.LiveAreaRoute
 import dev.frost819.newbv.app.ui.navigation.LiveFollowRoute
 import dev.frost819.newbv.app.ui.navigation.LivePlayerRoute
+import dev.frost819.newbv.app.ui.navigation.LoginRoute
 import dev.frost819.newbv.app.viewmodel.live.LiveHomeViewModel
 import dev.frost819.newbv.biliapi.http.entity.live.LiveAreaParent
 import dev.frost819.newbv.core.focus.touchClickable
@@ -78,6 +83,7 @@ fun LiveContent(
     navFocusRequester: FocusRequester,
     navController: NavController,
     focusSaver: FocusSaver,
+    loggedIn: Boolean,
     viewModel: LiveHomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsState()
@@ -106,7 +112,7 @@ fun LiveContent(
                 .fillMaxSize()
                 .onPreviewKeyEvent { event ->
                     if (event.key == Key.Menu && event.type == KeyEventType.KeyUp) {
-                        viewModel.loadFollowLive()
+                        if (loggedIn) viewModel.loadFollowLive()
                         viewModel.loadAreaList()
                         viewModel.loadRecommend()
                         return@onPreviewKeyEvent true
@@ -120,45 +126,47 @@ fun LiveContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // ── Section 1: 我的关注（标题行） ──
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            FollowHeader(
-                focusRequester = navFocusRequester,
-                focusSaver = focusSaver,
-                followTotal = state.followTotal,
-                onMoreClick = { navController.navigate(LiveFollowRoute) },
-            )
+        if (loggedIn) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                FollowHeader(
+                    focusRequester = navFocusRequester,
+                    focusSaver = focusSaver,
+                    followTotal = state.followTotal,
+                    onMoreClick = { navController.navigate(LiveFollowRoute) },
+                )
+            }
         }
 
         // ── Section 1: 我的关注（内容） ──
-        if (state.followLoading) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    text = "加载中…",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        if (!loggedIn) {
+            item(key = "follow_guest", span = { GridItemSpan(maxLineSpan) }) {
+                SignInPrompt(
+                    title = "登录后查看关注直播",
+                    description = "同步你关注的主播。",
+                    buttonModifier =
+                        Modifier
+                            .focusRequester(
+                                navFocusRequester,
+                            ).focusSaverItem(focusSaver, "live_sign_in"),
+                    onSignIn = { navController.navigate(LoginRoute) },
                 )
+            }
+        } else if (state.followLoading) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                LoadingTip(Modifier.padding(vertical = 12.dp))
             }
         } else if (state.followError) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ContentStatePanel(
+                    kind = ContentStateKind.Error,
+                    title = "关注直播加载失败",
                 ) {
-                    Text(
-                        text = "加载失败",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                    )
                     RetryButton(onClick = { viewModel.loadFollowLive() })
                 }
             }
         } else if (state.followItems.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    text = "暂无关注的直播",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                ContentStatePanel(ContentStateKind.Empty, "关注的主播暂未开播")
             }
         } else {
             itemsIndexed(
@@ -234,7 +242,10 @@ fun LiveContent(
                 isError = state.recommendError,
                 hasMore = state.recommendHasMore,
                 itemsIsEmpty = state.recommendItems.isEmpty(),
-                onRetry = { viewModel.loadMoreRecommend() },
+                onRetry = {
+                    if (state.recommendItems.isEmpty()) viewModel.loadRecommend() else viewModel.loadMoreRecommend()
+                },
+                emptyTitle = "暂无推荐直播",
             )
         }
     }

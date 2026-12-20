@@ -12,7 +12,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ListItem
+import androidx.tv.material3.ListItemDefaults
+import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import dev.frost819.newbv.app.ui.component.navigationSelectionColors
 import dev.frost819.newbv.core.focus.touchClickable
 
 /**
@@ -48,5 +51,24 @@ fun SettingListItem(
         trailingContent = trailingContent,
         onClick = onClick,
         selected = hasFocus,
+        colors = settingsListColors(),
     )
 }
+
+@Composable
+internal fun settingsListColors() =
+    navigationSelectionColors(MaterialTheme.colorScheme.surface).let { selection ->
+        ListItemDefaults.colors(
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            focusedContainerColor = selection.focusedBackground,
+            focusedContentColor = selection.focusedContent,
+            pressedContainerColor = selection.focusedBackground,
+            pressedContentColor = selection.focusedContent,
+            selectedContainerColor = selection.background,
+            selectedContentColor = selection.content,
+            focusedSelectedContainerColor = selection.focusedBackground,
+            focusedSelectedContentColor = selection.focusedContent,
+            pressedSelectedContainerColor = selection.focusedBackground,
+            pressedSelectedContentColor = selection.focusedContent,
+        )
+    }

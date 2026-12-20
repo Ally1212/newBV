@@ -270,6 +270,27 @@ class DanmakuViewModelTest {
         assertThat(viewModel.danmakuMask.value).isNull()
     }
 
+    @Test
+    fun `disabled danmaku skips requests and starts from the current video when enabled`() =
+        runTest(testDispatcher) {
+            every { Prefs.defaultDanmakuTypes } returns emptyList()
+            stubDanmakuLoading()
+            val disabledViewModel = DanmakuViewModel(videoPlayRepository, danmakuFilterRepository)
+            disabledViewModel.filterDispatcher = testDispatcher
+            disabledViewModel.loadDanmaku(aid = 41L, cid = 42L)
+            disabledViewModel.loadDanmakuMask()
+            advanceUntilIdle()
+            coVerify(exactly = 0) { videoPlayRepository.getDanmakuMeta(any(), any()) }
+            coVerify(exactly = 0) { videoPlayRepository.getDanmakuMask(any(), any(), any()) }
+            assertThat(disabledViewModel.danmakuPlayer).isNull()
+
+            disabledViewModel.toggleDanmaku()
+            advanceUntilIdle()
+
+            assertThat(disabledViewModel.danmakuState.value.enabledTypes).isNotEmpty()
+            coVerify(exactly = 1) { videoPlayRepository.getDanmakuMeta(41L, 42L) }
+        }
+
     // === 蒙版按需加载 ===
 
     @Test
@@ -566,6 +587,19 @@ class DanmakuViewModelTest {
         }
 
     // === 引擎时钟对齐 ===
+
+    @Test
+    fun `disabled danmaku does not restart or resync a retained engine`() {
+        val player = mockk<DanmakuPlayer>(relaxed = true)
+        viewModel.danmakuPlayer = player
+        viewModel.updateDanmakuState(DanmakuSettingAction.SetEnabledTypes(emptyList()))
+
+        viewModel.play()
+        viewModel.onVideoPositionChanged(1_200_000)
+
+        verify(exactly = 0) { player.start() }
+        verify(exactly = 0) { player.getCurrentTimeMs() }
+    }
 
     @Test
     fun `onVideoPositionChanged seeks engine when position jumps beyond threshold`() {

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 应用图标底色：取自图标背景蓝，作为自适应图标背景层与启动画面底色。 -->
+    <!-- 应用图标底色：取自图标背景蓝，作为自适应图标背景层。 -->
     <color name="ic_launcher_background">#0089FF</color>
+    <color name="launch_screen_background">#071120</color>
 </resources>

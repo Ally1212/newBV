@@ -1,13 +1,11 @@
 package dev.frost819.newbv.app.ui.screen.live
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -32,6 +30,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.frost819.newbv.app.ui.component.ListFooterTip
+import dev.frost819.newbv.app.ui.component.SignInPrompt
 import dev.frost819.newbv.app.ui.component.TvLazyVerticalGrid
 import dev.frost819.newbv.app.ui.component.focusSaverItem
 import dev.frost819.newbv.app.ui.component.livecard.LiveRoomCard
@@ -40,9 +39,11 @@ import dev.frost819.newbv.app.ui.component.livecard.formatOnlineCount
 import dev.frost819.newbv.app.ui.component.rememberFocusSaver
 import dev.frost819.newbv.app.ui.navigation.LiveFollowRoute
 import dev.frost819.newbv.app.ui.navigation.LivePlayerRoute
+import dev.frost819.newbv.app.ui.navigation.LoginRoute
 import dev.frost819.newbv.biliapi.http.entity.live.FollowLiveRoom
 import dev.frost819.newbv.biliapi.repositories.LiveRepository
 import dev.frost819.newbv.core.log.Loggers
+import dev.frost819.newbv.data.datastore.Prefs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -179,6 +180,15 @@ data class LiveFollowUiState(
  */
 fun NavGraphBuilder.liveFollowScreen(navController: NavController) {
     composable<LiveFollowRoute> {
+        if (!Prefs.isLogin) {
+            SignInPrompt(
+                title = "登录后查看关注直播",
+                description = "同步你关注的主播。",
+                modifier = Modifier.fillMaxSize(),
+                onSignIn = { navController.navigate(LoginRoute) },
+            )
+            return@composable
+        }
         val viewModel: LiveFollowViewModel = hiltViewModel()
         LiveFollowScreen(
             viewModel = viewModel,
@@ -264,29 +274,13 @@ private fun LiveFollowScreen(
                 )
             }
 
-            if (!state.isLoading && !state.isError && state.items.isEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Box(
-                        modifier =
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 48.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = "暂无正在直播的关注",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            }
-
             item(span = { GridItemSpan(maxLineSpan) }) {
                 ListFooterTip(
                     isLoading = state.isLoading,
                     isError = state.isError,
                     hasMore = state.hasMore,
                     itemsIsEmpty = state.items.isEmpty(),
+                    emptyTitle = "关注的主播暂未开播",
                     onRetry = { viewModel.loadMore() },
                 )
             }

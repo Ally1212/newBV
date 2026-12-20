@@ -1,9 +1,9 @@
 package dev.frost819.newbv.app.ui.screen.main
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -14,7 +14,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -27,15 +29,15 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import androidx.tv.material3.DrawerValue
-import androidx.tv.material3.NavigationDrawer
-import androidx.tv.material3.rememberDrawerState
+import androidx.tv.material3.MaterialTheme
 import dev.frost819.newbv.app.ui.component.rememberDoublePressExit
 import dev.frost819.newbv.app.ui.component.rememberFocusSaver
 import dev.frost819.newbv.app.ui.component.user.UserPanel
-import dev.frost819.newbv.app.ui.component.verticalPush
+import dev.frost819.newbv.app.ui.navigation.LogViewerRoute
+import dev.frost819.newbv.app.ui.navigation.MediaCodecRoute
 import dev.frost819.newbv.app.ui.navigation.navigateToVideoById
 import dev.frost819.newbv.app.ui.screen.home.HomeContent
+import dev.frost819.newbv.app.ui.screen.settings.SettingsScreen
 import dev.frost819.newbv.app.viewmodel.user.UserViewModel
 import dev.frost819.newbv.data.datastore.LeftNaviItem
 import dev.frost819.newbv.data.datastore.Prefs
@@ -43,11 +45,7 @@ import dev.frost819.newbv.data.datastore.Prefs
 /**
  * 主页面框架。
  *
- * 左侧 [NavigationDrawer]（永久展开）+ 右侧内容区（[AnimatedContent] 切换）。
- *
- * 左侧栏：用户头像（点击显示 [UserPanel]）+ 6 导航项 + 设置。
- * 内容区：Home / Search / Personal / UGC / PGC / Live（后 5 项为占位）。
- *
+ * 左侧栏自动切换，右侧显示选中的页面。账户管理位于个人页。
  * 双击返回退出：首次返回显示 Toast，3 秒内再次返回退出 App。
  *
  * @param navController 导航控制器（跳转设置/登录等页面）。
@@ -56,16 +54,18 @@ import dev.frost819.newbv.data.datastore.Prefs
 fun MainScreen(
     modifier: Modifier = Modifier,
     navController: NavController,
+    onContentReady: () -> Unit = {},
     userViewModel: UserViewModel = hiltViewModel(),
 ) {
     val userUiState by userViewModel.uiState.collectAsState()
     val context = LocalContext.current
     var showUserPanel by remember { mutableStateOf(false) }
-    var selectedDrawerItem by rememberSaveable { mutableStateOf(Prefs.homeLeftNavItem) }
+    var selectedDrawerItem by rememberSaveable { mutableStateOf<LeftNaviItem?>(Prefs.homeLeftNavItem) }
+    val pageStateHolder = rememberSaveableStateHolder()
     var focusInitialized by rememberSaveable { mutableStateOf(false) }
-    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
 
     val homeFocusRequester = remember { FocusRequester() }
+    val railFocusRequester = remember { FocusRequester() }
     val focusSaver = rememberFocusSaver()
 
     // 仅"返回 MainScreen"时恢复焦点；首次进入不恢复，
@@ -83,10 +83,12 @@ fun MainScreen(
     // 返回 true 表示已把焦点移入内容区入口；返回 false 时由左侧栏回退到
     // 焦点系统的默认右向搜索（内容区入口被懒列表回收时，见 issue #287）。
     val onFocusToContent: () -> Boolean = {
-        runCatching { homeFocusRequester.requestFocus() }.isSuccess
+        runCatching { homeFocusRequester.requestFocus() }.getOrDefault(false)
     }
 
     LaunchedEffect(Unit) {
+        withFrameNanos { }
+        onContentReady()
         if (!focusInitialized) {
             focusInitialized = true
             // 冷启动时 Compose 会默认聚焦首个可聚焦元素（左侧栏头像），
@@ -101,43 +103,20 @@ fun MainScreen(
         handleBack()
     }
 
-    NavigationDrawer(
-        modifier = modifier,
-        drawerContent = {
-            LeftNaviContent(
-                isLogin = userUiState.isLogin,
-                avatar = userUiState.avatar,
-                selectedItem = selectedDrawerItem,
-                onLeftNaviItemChanged = { selectedDrawerItem = it },
-                onOpenSettings = {
-                    navController.navigate(dev.frost819.newbv.app.ui.navigation.SettingsRoute)
-                },
-                onFocusToContent = onFocusToContent,
-                onShowUserPanel = {
-                    showUserPanel = true
-                },
-                onLogin = {
-                    navController.navigate(dev.frost819.newbv.app.ui.navigation.LoginRoute)
-                },
-                focusSaver = focusSaver,
-            )
-        },
-        drawerState = drawerState,
-    ) {
-        Box(modifier = Modifier.clipToBounds()) {
-            AnimatedContent(
-                targetState = selectedDrawerItem,
-                label = "main-animated-content",
-                transitionSpec = {
-                    // 与首页子 Tab 同一套推屏（见 verticalPush 的注释）。
-                    // 方向跟随左侧栏的展示顺序——顺序已与枚举 ordinal 解耦。
-                    val forward =
-                        LeftNaviDisplayOrder.indexOf(targetState) >=
-                            LeftNaviDisplayOrder.indexOf(initialState)
-                    verticalPush(forward = forward)
-                },
-            ) { screen ->
-                when (screen) {
+    Row(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+        LeftNaviContent(
+            avatar = userUiState.avatar.takeIf { userUiState.isLogin }.orEmpty(),
+            selectedItem = selectedDrawerItem,
+            onLeftNaviItemChanged = { selectedDrawerItem = it },
+            onOpenSettings = { selectedDrawerItem = null },
+            onFocusToContent = onFocusToContent,
+            focusSaver = focusSaver,
+            autoSelectOnFocus = focusInitialized,
+            currentEntryFocusRequester = railFocusRequester,
+        )
+        Box(modifier = Modifier.weight(1f).fillMaxSize().clipToBounds()) {
+            pageStateHolder.SaveableStateProvider(selectedDrawerItem?.name ?: "settings") {
+                when (selectedDrawerItem) {
                     LeftNaviItem.Home ->
                         HomeContent(
                             navFocusRequester = homeFocusRequester,
@@ -152,6 +131,7 @@ fun MainScreen(
                             viewModel = searchInputViewModel,
                             focusRequester = homeFocusRequester,
                             focusSaver = focusSaver,
+                            railFocusRequester = railFocusRequester,
                             onSearch = { keyword ->
                                 // 输入是 BV 号 / AV 号 / 视频链接时直接打开详情页，
                                 // 其余情况走普通搜索
@@ -171,6 +151,8 @@ fun MainScreen(
                             navFocusRequester = homeFocusRequester,
                             navController = navController,
                             focusSaver = focusSaver,
+                            account = userUiState,
+                            onOpenAccount = { showUserPanel = true },
                         )
                     LeftNaviItem.UGC ->
                         dev.frost819.newbv.app.ui.screen.ugc.UgcContent(
@@ -189,6 +171,15 @@ fun MainScreen(
                             navFocusRequester = homeFocusRequester,
                             navController = navController,
                             focusSaver = focusSaver,
+                            loggedIn = userUiState.isLogin,
+                        )
+                    null ->
+                        SettingsScreen(
+                            onNavigateToMediaCodec = { navController.navigate(MediaCodecRoute) },
+                            onNavigateToLogViewer = { navController.navigate(LogViewerRoute) },
+                            onBack = { railFocusRequester.requestFocus() },
+                            entryFocusRequester = homeFocusRequester,
+                            screenFocusSaver = focusSaver,
                         )
                 }
             }

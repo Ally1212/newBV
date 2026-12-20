@@ -17,13 +17,13 @@ fun NavGraphBuilder.settingsScreen(navController: NavController) {
         )
     }
     composable<MediaCodecRoute> {
-        MediaCodecScreen(
-            onBack = { navController.popBackStack() },
-        )
+        SettingsPalette {
+            MediaCodecScreen(onBack = { navController.popBackStack() })
+        }
     }
     composable<LogViewerRoute> {
-        LogViewerScreen(
-            onBack = { navController.popBackStack() },
-        )
+        SettingsPalette {
+            LogViewerScreen(onBack = { navController.popBackStack() })
+        }
     }
 }

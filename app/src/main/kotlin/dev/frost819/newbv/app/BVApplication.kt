@@ -105,7 +105,9 @@ class BVApplication : Application() {
         )
 
         // 账号云端弹幕屏蔽规则：启动时后台预热，播放器/直播只读缓存（登录态由仓库自行判断）
-        danmakuFilterRepository.prefetch()
+        if (Prefs.defaultDanmakuTypes.isNotEmpty() && Prefs.defaultDanmakuBlockByUserFilterEnabled) {
+            danmakuFilterRepository.prefetch()
+        }
 
         if (accessToken.isNotBlank() && Prefs.buvid.isNotBlank()) {
             CoroutineScope(Dispatchers.IO + SupervisorJob()).launch {

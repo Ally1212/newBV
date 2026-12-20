@@ -6,13 +6,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
@@ -37,6 +38,8 @@ private val keyboardKeys =
  * D-Pad 焦点导航，首个按键可绑定 [firstButtonFocusRequester]。
  *
  * @param firstButtonFocusRequester 首个按键的焦点请求器
+ * @param leftExitFocusRequester 左侧按键按左键时的焦点目标
+ * @param compact 高度有限时缩短键高和行距
  * @param searchButtonModifier 搜索按钮的额外 modifier（用于焦点恢复）
  * @param onClick 字符键点击回调
  * @param onClear 清除全部
@@ -48,14 +51,18 @@ fun SoftKeyboard(
     modifier: Modifier = Modifier,
     firstButtonFocusRequester: FocusRequester,
     searchButtonModifier: Modifier = Modifier,
+    leftExitFocusRequester: FocusRequester = FocusRequester.Default,
+    compact: Boolean = false,
     onClick: (String) -> Unit,
     onClear: () -> Unit,
     onDelete: () -> Unit,
     onSearch: () -> Unit,
 ) {
+    val keyHeight = if (compact) 32.dp else 38.dp
+    val leftExit = Modifier.focusProperties { left = leftExitFocusRequester }
     Column(
         modifier = modifier.width(258.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp),
     ) {
         keyboardKeys.forEachIndexed { rowIndex, rowKeys ->
             Row(
@@ -63,14 +70,15 @@ fun SoftKeyboard(
             ) {
                 rowKeys.forEachIndexed { index, key ->
                     val keyModifier =
-                        if (rowIndex == 0 && index == 0) {
-                            Modifier.focusRequester(firstButtonFocusRequester)
-                        } else {
-                            Modifier
+                        when {
+                            rowIndex == 0 && index == 0 -> leftExit.focusRequester(firstButtonFocusRequester)
+                            index == 0 -> leftExit
+                            else -> Modifier
                         }
                     SoftKeyboardKey(
                         modifier = keyModifier,
                         key = key,
+                        height = keyHeight,
                         onClick = { onClick(key) },
                     )
                 }
@@ -80,13 +88,15 @@ fun SoftKeyboard(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             SoftKeyboardButton(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).then(leftExit),
                 key = "清除",
+                height = keyHeight,
                 onClick = onClear,
             )
             SoftKeyboardButton(
                 modifier = Modifier.weight(1f),
                 key = "删除",
+                height = keyHeight,
                 onClick = onDelete,
             )
             SoftKeyboardButton(
@@ -95,6 +105,7 @@ fun SoftKeyboard(
                         .weight(1f)
                         .then(searchButtonModifier),
                 key = "搜索",
+                height = keyHeight,
                 onClick = onSearch,
             )
         }
@@ -105,6 +116,7 @@ fun SoftKeyboard(
 private fun SoftKeyboardKey(
     modifier: Modifier = Modifier,
     key: String,
+    height: Dp,
     onClick: () -> Unit,
 ) {
     Surface(
@@ -117,7 +129,7 @@ private fun SoftKeyboardKey(
             ),
     ) {
         Box(
-            modifier = Modifier.size(38.dp),
+            modifier = Modifier.width(38.dp).height(height),
             contentAlignment = Alignment.Center,
         ) {
             Text(
@@ -132,10 +144,11 @@ private fun SoftKeyboardKey(
 private fun SoftKeyboardButton(
     modifier: Modifier = Modifier,
     key: String,
+    height: Dp,
     onClick: () -> Unit,
 ) {
     Surface(
-        modifier = modifier.height(38.dp).touchClickable(onClick = onClick),
+        modifier = modifier.height(height).touchClickable(onClick = onClick),
         onClick = onClick,
         colors =
             ClickableSurfaceDefaults.colors(

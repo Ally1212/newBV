@@ -85,10 +85,22 @@ class MediaCodecVideoCapabilityProvider(
     private val context: Context,
     private val useSoftwareDecoder: () -> Boolean = { Prefs.enableSoftwareVideoDecoder },
 ) : VideoCapabilityProvider {
+    private companion object {
+        const val MAX_REASONABLE_VIDEO_DIMENSION = 16_384
+    }
+
     private val logger = Loggers.get("VideoCapability")
     private val cache = mutableMapOf<String, Boolean>()
 
     override fun isDecodable(profile: VideoDecodeProfile): Boolean {
+        if (
+            profile.width <= 0 ||
+            profile.height <= 0 ||
+            profile.width > MAX_REASONABLE_VIDEO_DIMENSION ||
+            profile.height > MAX_REASONABLE_VIDEO_DIMENSION
+        ) {
+            return false
+        }
         val mime = profile.codec.mimeType ?: return true
         val software = useSoftwareDecoder()
         val key =

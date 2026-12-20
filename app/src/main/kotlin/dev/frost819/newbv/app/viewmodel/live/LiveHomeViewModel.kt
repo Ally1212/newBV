@@ -3,6 +3,7 @@ package dev.frost819.newbv.app.viewmodel.live
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.frost819.newbv.app.data.AccountRepositoryImpl
 import dev.frost819.newbv.app.ui.component.livecard.LiveRoomCardData
 import dev.frost819.newbv.app.ui.component.livecard.formatOnlineCount
 import dev.frost819.newbv.biliapi.http.entity.live.FollowLiveRoom
@@ -10,10 +11,13 @@ import dev.frost819.newbv.biliapi.http.entity.live.LiveAreaParent
 import dev.frost819.newbv.biliapi.http.entity.live.LiveRoomItem
 import dev.frost819.newbv.biliapi.repositories.LiveRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
@@ -29,6 +33,7 @@ class LiveHomeViewModel
     @Inject
     constructor(
         private val liveRepository: LiveRepository,
+        private val accountRepository: AccountRepositoryImpl,
     ) : ViewModel() {
         companion object {
             private const val LOAD_TIMEOUT_MS = 10_000L
@@ -37,8 +42,26 @@ class LiveHomeViewModel
         private val _uiState = MutableStateFlow(LiveHomeUiState())
         val uiState: StateFlow<LiveHomeUiState> = _uiState.asStateFlow()
 
+        private var followJob: Job? = null
+
         init {
-            loadFollowLive()
+            viewModelScope.launch {
+                accountRepository.uiState
+                    .map { account -> account.uid.takeIf { account.isLogin } }
+                    .distinctUntilChanged()
+                    .collect { uid ->
+                        followJob?.cancel()
+                        _uiState.update {
+                            it.copy(
+                                followItems = emptyList(),
+                                followLoading = false,
+                                followError = false,
+                                followTotal = 0,
+                            )
+                        }
+                        if (uid != null) loadFollowLive()
+                    }
+            }
             loadAreaList()
             loadRecommend()
         }
@@ -47,6 +70,7 @@ class LiveHomeViewModel
          * 加载关注主播正在直播的房间列表。
          */
         fun loadFollowLive() {
+            if (!accountRepository.uiState.value.isLogin || _uiState.value.followLoading) return
             _uiState.update {
                 it.copy(
                     followItems = emptyList(),
@@ -55,33 +79,34 @@ class LiveHomeViewModel
                 )
             }
 
-            viewModelScope.launch {
-                runCatching {
-                    withTimeout(LOAD_TIMEOUT_MS) {
-                        val result = liveRepository.getFollowLive()
-                        result.rooms.filter { it.liveStatus == 1 }.map { it.toCardData() } to result.total
-                    }
-                }.onSuccess { (items, total) ->
-                    _uiState.update {
-                        it.copy(
-                            followItems = items,
-                            followTotal = total,
-                            followLoading = false,
-                            followError = false,
-                        )
-                    }
-                }.onFailure { error ->
-                    if (error is CancellationException && error !is TimeoutCancellationException) {
-                        throw error
-                    }
-                    _uiState.update {
-                        it.copy(
-                            followLoading = false,
-                            followError = true,
-                        )
+            followJob =
+                viewModelScope.launch {
+                    runCatching {
+                        withTimeout(LOAD_TIMEOUT_MS) {
+                            val result = liveRepository.getFollowLive()
+                            result.rooms.filter { it.liveStatus == 1 }.map { it.toCardData() } to result.total
+                        }
+                    }.onSuccess { (items, total) ->
+                        _uiState.update {
+                            it.copy(
+                                followItems = items,
+                                followTotal = total,
+                                followLoading = false,
+                                followError = false,
+                            )
+                        }
+                    }.onFailure { error ->
+                        if (error is CancellationException && error !is TimeoutCancellationException) {
+                            throw error
+                        }
+                        _uiState.update {
+                            it.copy(
+                                followLoading = false,
+                                followError = true,
+                            )
+                        }
                     }
                 }
-            }
         }
 
         /**
@@ -123,6 +148,7 @@ class LiveHomeViewModel
          * 加载推荐直播间列表。
          */
         fun loadRecommend() {
+            if (_uiState.value.recommendLoading) return
             _uiState.update {
                 it.copy(
                     recommendItems = emptyList(),

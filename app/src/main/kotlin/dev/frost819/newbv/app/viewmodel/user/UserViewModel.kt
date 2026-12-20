@@ -5,9 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.frost819.newbv.app.data.AccountRepositoryImpl
 import dev.frost819.newbv.app.data.AccountUiState
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -29,13 +27,7 @@ class UserViewModel
          *
          * 直接映射 [AccountRepositoryImpl.uiState]，随登录态变化自动更新。
          */
-        val uiState: StateFlow<AccountUiState> =
-            accountRepository.uiState
-                .stateIn(
-                    scope = viewModelScope,
-                    started = SharingStarted.WhileSubscribed(5000),
-                    initialValue = AccountUiState(),
-                )
+        val uiState: StateFlow<AccountUiState> = accountRepository.uiState
 
         init {
             viewModelScope.launch {

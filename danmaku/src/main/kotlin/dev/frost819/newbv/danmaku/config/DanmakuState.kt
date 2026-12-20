@@ -26,12 +26,7 @@ data class DanmakuState(
     val area: Float = 0.5f,
     val speedFactor: Float = 1.0f,
     val maskEnabled: Boolean = false,
-    val enabledTypes: List<DanmakuType> =
-        listOf(
-            DanmakuType.Rolling,
-            DanmakuType.Top,
-            DanmakuType.Bottom,
-        ),
+    val enabledTypes: List<DanmakuType> = emptyList(),
     val blockColorfulEnabled: Boolean = false,
     val blockRepeatEnabled: Boolean = false,
     val blockByUserFilterEnabled: Boolean = true,

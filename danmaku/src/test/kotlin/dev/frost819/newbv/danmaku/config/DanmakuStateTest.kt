@@ -14,11 +14,7 @@ class DanmakuStateTest {
         assertThat(state.area).isEqualTo(0.5f)
         assertThat(state.speedFactor).isEqualTo(1.0f)
         assertThat(state.maskEnabled).isFalse()
-        assertThat(state.enabledTypes).containsExactly(
-            DanmakuType.Rolling,
-            DanmakuType.Top,
-            DanmakuType.Bottom,
-        )
+        assertThat(state.enabledTypes).isEmpty()
     }
 
     @Test

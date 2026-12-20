@@ -42,6 +42,8 @@ import dev.frost819.newbv.app.entity.player.shortcut.PlayerCustomShortcutAction
 import dev.frost819.newbv.app.entity.player.shortcut.PlayerCustomShortcutCatalog
 import dev.frost819.newbv.app.entity.player.shortcut.PlayerCustomShortcutKeys
 import dev.frost819.newbv.app.entity.player.shortcut.PlayerCustomShortcutsStore
+import dev.frost819.newbv.app.ui.component.ContentStateKind
+import dev.frost819.newbv.app.ui.component.ContentStatePanel
 import dev.frost819.newbv.app.ui.component.settings.SettingsMenuSelectItem
 import dev.frost819.newbv.core.focus.touchClickable
 
@@ -199,10 +201,7 @@ private fun MainStage(
                 ) {
                     if (shortcuts.isEmpty()) {
                         item {
-                            Text(
-                                text = "暂无自定义快捷键，点击下方按钮添加",
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
+                            ContentStatePanel(ContentStateKind.Empty, "暂无自定义快捷键")
                         }
                     } else {
                         items(shortcuts) { shortcut ->
