@@ -16,7 +16,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
-import dev.frost819.newbv.core.focus.focusInvertedColors
+import dev.frost819.newbv.core.focus.TvFocus
 import dev.frost819.newbv.core.focus.touchClickable
 
 /**
@@ -47,33 +47,20 @@ fun UpActionButton(
         onClick = onClick,
         onLongClick = onLongClick,
         shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.small),
-        colors =
-            focusInvertedColors(
-                containerColor =
-                    if (highlighted) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    },
-                contentColor =
-                    if (highlighted) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-            ),
+        colors = tvSelectionColors(highlighted),
         border =
             ClickableSurfaceDefaults.border(
                 border =
                     if (highlighted) {
                         Border(
-                            border = BorderStroke(2.dp, MaterialTheme.colorScheme.border),
+                            border = BorderStroke(2.dp, TvFocus.Blue),
                             shape = MaterialTheme.shapes.small,
                         )
                     } else {
                         Border.None
                     },
             ),
+        scale = TvControlScale.Surface,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),

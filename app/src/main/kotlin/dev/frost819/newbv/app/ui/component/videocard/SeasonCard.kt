@@ -27,6 +27,8 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
+import dev.frost819.newbv.app.ui.component.TvControlScale
+import dev.frost819.newbv.core.focus.TvFocus
 import dev.frost819.newbv.core.focus.touchClickable
 
 /**
@@ -61,10 +63,11 @@ fun SeasonCard(
             ClickableSurfaceDefaults.border(
                 focusedBorder =
                     Border(
-                        border = BorderStroke(width = 3.dp, color = MaterialTheme.colorScheme.border),
+                        border = BorderStroke(width = 3.dp, color = TvFocus.Blue),
                         shape = MaterialTheme.shapes.large,
                     ),
             ),
+        scale = TvControlScale.Surface,
     ) {
         Column {
             Box(

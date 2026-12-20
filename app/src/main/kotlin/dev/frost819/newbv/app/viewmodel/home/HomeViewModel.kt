@@ -11,6 +11,7 @@ import dev.frost819.newbv.biliapi.entity.user.DynamicVideo
 import dev.frost819.newbv.biliapi.repositories.RecommendVideoRepository
 import dev.frost819.newbv.biliapi.repositories.UserRepository
 import dev.frost819.newbv.core.log.Loggers
+import dev.frost819.newbv.data.datastore.HomeTopNavItem
 import dev.frost819.newbv.data.datastore.Prefs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
@@ -49,6 +50,13 @@ data class HomeUiState(
     val currentUid: Long = 0L,
 )
 
+internal fun HomeUiState.hasInitialContent(tab: HomeTopNavItem): Boolean =
+    when (tab) {
+        HomeTopNavItem.Recommend -> recommendItems.isNotEmpty() || recommendError || !recommendHasMore
+        HomeTopNavItem.Popular -> popularItems.isNotEmpty() || popularError || !popularHasMore
+        HomeTopNavItem.Dynamics -> !isLogin || dynamicItems.isNotEmpty() || dynamicError || !dynamicHasMore
+    }
+
 /**
  * 首页 ViewModel。
  *
@@ -76,7 +84,10 @@ class HomeViewModel
                 DataApiType.App -> BiliApiType.App
             }
 
-        private val _uiState = MutableStateFlow(HomeUiState())
+        private val _uiState =
+            accountRepository.uiState.value.let { account ->
+                MutableStateFlow(HomeUiState(isLogin = account.isLogin, currentUid = account.uid))
+            }
         val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
         private var recommendNextPage = RecommendPage()
@@ -86,10 +97,7 @@ class HomeViewModel
         private var dynamicUpdateBaseline: String? = null
 
         init {
-            _uiState.update { it.copy(isLogin = Prefs.isLogin) }
-            loadRecommend()
-            loadPopular()
-            if (Prefs.isLogin) loadDynamic()
+            loadIfNeeded(Prefs.firstHomeTopNavItem)
 
             viewModelScope.launch {
                 accountRepository.uiState
@@ -97,6 +105,7 @@ class HomeViewModel
                     .distinctUntilChanged()
                     .collect { (uid, isLogin) ->
                         if (isLogin != _uiState.value.isLogin) {
+                            if (isLogin) _uiState.update { it.copy(currentUid = uid) }
                             updateLoginState(isLogin)
                         } else if (isLogin && uid != 0L && uid != _uiState.value.currentUid) {
                             onUserSwitched(uid)
@@ -293,12 +302,16 @@ class HomeViewModel
          *
          * @param tab 目标 Tab。
          */
-        fun refresh(tab: dev.frost819.newbv.data.datastore.HomeTopNavItem) {
+        fun refresh(tab: HomeTopNavItem) {
             when (tab) {
-                dev.frost819.newbv.data.datastore.HomeTopNavItem.Recommend -> refreshRecommend()
-                dev.frost819.newbv.data.datastore.HomeTopNavItem.Popular -> refreshPopular()
-                dev.frost819.newbv.data.datastore.HomeTopNavItem.Dynamics -> refreshDynamic()
+                HomeTopNavItem.Recommend -> refreshRecommend()
+                HomeTopNavItem.Popular -> refreshPopular()
+                HomeTopNavItem.Dynamics -> refreshDynamic()
             }
+        }
+
+        internal fun loadIfNeeded(tab: HomeTopNavItem) {
+            if (!_uiState.value.hasInitialContent(tab)) loadMore(tab)
         }
 
         /**
@@ -306,11 +319,11 @@ class HomeViewModel
          *
          * @param tab 目标 Tab。
          */
-        fun loadMore(tab: dev.frost819.newbv.data.datastore.HomeTopNavItem) {
+        fun loadMore(tab: HomeTopNavItem) {
             when (tab) {
-                dev.frost819.newbv.data.datastore.HomeTopNavItem.Recommend -> loadRecommend()
-                dev.frost819.newbv.data.datastore.HomeTopNavItem.Popular -> loadPopular()
-                dev.frost819.newbv.data.datastore.HomeTopNavItem.Dynamics -> loadDynamic()
+                HomeTopNavItem.Recommend -> loadRecommend()
+                HomeTopNavItem.Popular -> loadPopular()
+                HomeTopNavItem.Dynamics -> loadDynamic()
             }
         }
 

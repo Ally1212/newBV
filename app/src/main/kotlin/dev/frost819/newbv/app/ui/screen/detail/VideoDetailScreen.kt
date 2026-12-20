@@ -68,7 +68,6 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.SuggestionChip
-import androidx.tv.material3.SuggestionChipDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
@@ -77,6 +76,7 @@ import dev.frost819.newbv.app.ui.component.ContentStatePanel
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.LoadingTip
 import dev.frost819.newbv.app.ui.component.RetryButton
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.app.ui.component.UpActionButton
 import dev.frost819.newbv.app.ui.component.comment.CommentDialogMode
 import dev.frost819.newbv.app.ui.component.comment.CommentsDialog
@@ -84,6 +84,8 @@ import dev.frost819.newbv.app.ui.component.dialog.EpisodeListButton
 import dev.frost819.newbv.app.ui.component.dialog.EpisodeListDialog
 import dev.frost819.newbv.app.ui.component.focusSaverItem
 import dev.frost819.newbv.app.ui.component.rememberFocusSaver
+import dev.frost819.newbv.app.ui.component.tvChipColors
+import dev.frost819.newbv.app.ui.component.tvFilterChipColors
 import dev.frost819.newbv.app.ui.component.videocard.SmallVideoCard
 import dev.frost819.newbv.app.ui.component.videocard.VideoCardData
 import dev.frost819.newbv.app.ui.navigation.SearchResultRoute
@@ -106,6 +108,7 @@ import dev.frost819.newbv.biliapi.entity.video.Tag
 import dev.frost819.newbv.biliapi.entity.video.VideoDetail
 import dev.frost819.newbv.biliapi.entity.video.VideoPage
 import dev.frost819.newbv.biliapi.entity.video.season.Episode
+import dev.frost819.newbv.core.focus.TvFocus
 import dev.frost819.newbv.core.focus.focusInvertedColors
 import dev.frost819.newbv.core.focus.touchClickable
 import java.text.SimpleDateFormat
@@ -484,10 +487,7 @@ private fun FavoriteFolderDialog(
                         val selected = selectedIds.contains(folder.id)
                         androidx.tv.material3.FilterChip(
                             selected = selected,
-                            // 用复选框图标标示选中状态：TV Material3 的 FilterChip 在聚焦态下
-                            // focusedContainerColor 与 focusedSelectedContainerColor 都是浅底反色，
-                            // 选中/未选中几乎看不出差别，只能靠图标区分。
-                            // 图标槽位常驻（选中/未选中各画一个图标），chip 宽度恒定，
+                            // 复选框图标槽位常驻，选中/未选中共用同一宽度，chip 宽度恒定，
                             // 切换选中时焦点框和目标位置不会跳动；也不使用 Checkbox 组件，
                             // 避免多出一个可聚焦节点。
                             leadingIcon = {
@@ -521,6 +521,8 @@ private fun FavoriteFolderDialog(
                                         onUpdate(selectedIds.toList())
                                     },
                                 ),
+                            scale = TvControlScale.FilterChip,
+                            colors = tvFilterChipColors(),
                         ) {
                             Text(
                                 text = folder.title,
@@ -594,11 +596,12 @@ private fun VideoInfoHeader(
                             border =
                                 androidx.compose.foundation.BorderStroke(
                                     3.dp,
-                                    MaterialTheme.colorScheme.border,
+                                    TvFocus.Blue,
                                 ),
                             shape = MaterialTheme.shapes.large,
                         ),
                 ),
+            scale = TvControlScale.Card,
         ) {
             AsyncImage(
                 modifier = Modifier.fillMaxSize(),
@@ -658,7 +661,7 @@ private fun VideoInfoHeader(
                                     border =
                                         androidx.compose.foundation.BorderStroke(
                                             2.dp,
-                                            MaterialTheme.colorScheme.border,
+                                            TvFocus.Blue,
                                         ),
                                     shape = MaterialTheme.shapes.small,
                                 ),
@@ -668,6 +671,7 @@ private fun VideoInfoHeader(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ),
+                    scale = TvControlScale.Surface,
                 ) {
                     Row(
                         modifier =
@@ -765,8 +769,9 @@ private fun VideoInfoHeader(
                                     .focusRequester(focusSaver.focusRequesterFor(tagKey))
                                     .onFocusChanged { if (it.hasFocus) focusSaver.saveFocusedKey(tagKey) }
                                     .touchClickable(onClick = { onClickTag(tag) }),
-                            // tag 不做聚焦放大：否则首尾 tag 会被 LazyRow 视口裁切
-                            scale = SuggestionChipDefaults.scale(focusedScale = 1f),
+                            // 与其他电视遥控器控件共用同一焦点放大比例。
+                            scale = TvControlScale.Chip,
+                            colors = tvChipColors(),
                         ) {
                             Text(
                                 text = tag.name,
@@ -820,7 +825,7 @@ private fun VideoDescription(
                 contentColor = MaterialTheme.colorScheme.onSurface,
             ),
         shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.medium),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.03f),
+        scale = TvControlScale.Surface,
         border =
             ClickableSurfaceDefaults.border(
                 focusedBorder =
@@ -828,7 +833,7 @@ private fun VideoDescription(
                         border =
                             androidx.compose.foundation.BorderStroke(
                                 2.dp,
-                                MaterialTheme.colorScheme.border,
+                                TvFocus.Blue,
                             ),
                         shape = MaterialTheme.shapes.medium,
                     ),
@@ -899,6 +904,7 @@ private fun VideoPartRow(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ),
+                    scale = TvControlScale.Surface,
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Apps,
@@ -918,7 +924,7 @@ private fun VideoPartRow(
                         modifier = Modifier.touchClickable(onClick = { onClick(lastPage) }),
                         shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.small),
                         // 不做聚焦放大：否则会盖住左侧的网格列表按钮
-                        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+                        scale = TvControlScale.Surface,
                         colors =
                             focusInvertedColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -1026,6 +1032,7 @@ private fun VideoUgcSeasonRow(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ),
+                    scale = TvControlScale.Surface,
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Apps,

@@ -40,10 +40,13 @@ import androidx.tv.material3.Text
 import dev.frost819.newbv.app.ui.component.ContentStateKind
 import dev.frost819.newbv.app.ui.component.ContentStatePanel
 import dev.frost819.newbv.app.ui.component.FocusSaver
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.app.ui.component.focusSaverItem
 import dev.frost819.newbv.app.ui.component.search.SearchKeyword
 import dev.frost819.newbv.app.ui.component.search.SoftKeyboard
+import dev.frost819.newbv.app.ui.component.tvIconButtonColors
 import dev.frost819.newbv.app.viewmodel.search.SearchInputViewModel
+import dev.frost819.newbv.core.focus.TvFocus
 import dev.frost819.newbv.core.focus.touchClickable
 
 /**
@@ -127,7 +130,7 @@ private fun SearchInputColumn(
                 shape = MaterialTheme.shapes.large,
                 colors =
                     OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        focusedBorderColor = TvFocus.Blue,
                         unfocusedBorderColor = MaterialTheme.colorScheme.border,
                         focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -187,6 +190,8 @@ private fun SearchHistoryColumn(
                         IconButton(
                             modifier = Modifier.touchClickable(onClick = onDeleteAll),
                             onClick = onDeleteAll,
+                            scale = TvControlScale.Button,
+                            colors = tvIconButtonColors(),
                         ) {
                             Icon(
                                 imageVector = Icons.Default.DeleteSweep,
@@ -197,6 +202,8 @@ private fun SearchHistoryColumn(
                     IconButton(
                         modifier = Modifier.touchClickable(onClick = { deleteMode = !deleteMode }),
                         onClick = { deleteMode = !deleteMode },
+                        scale = TvControlScale.Button,
+                        colors = tvIconButtonColors(),
                     ) {
                         if (deleteMode) {
                             Icon(

@@ -29,6 +29,8 @@ import androidx.tv.material3.CardDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
+import dev.frost819.newbv.app.ui.component.TvControlScale
+import dev.frost819.newbv.core.focus.TvFocus
 import dev.frost819.newbv.core.focus.touchClickable
 
 /**
@@ -59,10 +61,11 @@ fun LiveRoomCard(
                 CardDefaults.border(
                     focusedBorder =
                         Border(
-                            border = androidx.compose.foundation.BorderStroke(3.dp, MaterialTheme.colorScheme.border),
+                            border = androidx.compose.foundation.BorderStroke(3.dp, TvFocus.Blue),
                             shape = MaterialTheme.shapes.large,
                         ),
                 ),
+            scale = TvControlScale.Card,
         ) {
             LiveCardCover(
                 cover = data.cover,

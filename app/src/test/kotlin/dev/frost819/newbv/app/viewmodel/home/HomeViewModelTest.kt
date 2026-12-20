@@ -15,6 +15,7 @@ import dev.frost819.newbv.biliapi.entity.user.DynamicVideo
 import dev.frost819.newbv.biliapi.entity.user.DynamicVideoData
 import dev.frost819.newbv.biliapi.repositories.RecommendVideoRepository
 import dev.frost819.newbv.biliapi.repositories.UserRepository
+import dev.frost819.newbv.data.datastore.HomeTopNavItem
 import dev.frost819.newbv.data.datastore.Prefs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -143,14 +144,78 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `init loads recommend and popular`() =
+    fun `init loads only recommend and visiting popular loads it once`() =
         runTest(testDispatcher) {
             viewModel = createViewModel()
             advanceUntilIdle()
 
             val state = viewModel.uiState.value
             assertThat(state.recommendItems).isNotEmpty()
-            assertThat(state.popularItems).isNotEmpty()
+            assertThat(state.popularItems).isEmpty()
+            coVerify(exactly = 0) { recommendRepo.getPopularVideos(any(), any()) }
+
+            viewModel.loadIfNeeded(HomeTopNavItem.Popular)
+            advanceUntilIdle()
+            viewModel.loadIfNeeded(HomeTopNavItem.Recommend)
+            viewModel.loadIfNeeded(HomeTopNavItem.Popular)
+            advanceUntilIdle()
+            assertThat(viewModel.uiState.value.popularItems).isNotEmpty()
+            coVerify(exactly = 1) { recommendRepo.getPopularVideos(any(), any()) }
+            coVerify(exactly = 3) { recommendRepo.getRecommendVideos(any(), any()) }
+        }
+
+    @Test
+    fun `popular preference starts popular without background feeds even when logged in`() =
+        runTest(testDispatcher) {
+            Prefs.firstHomeTopNavItem = HomeTopNavItem.Popular
+            every { accountRepo.uiState } returns MutableStateFlow(AccountUiState(isLogin = true, uid = 123L))
+            viewModel = createViewModel()
+            advanceUntilIdle()
+
+            assertThat(viewModel.uiState.value.popularItems).isNotEmpty()
+            coVerify(exactly = 1) { recommendRepo.getPopularVideos(any(), any()) }
+            coVerify(exactly = 0) { recommendRepo.getRecommendVideos(any(), any()) }
+            coVerify(exactly = 0) { userRepo.getDynamicVideos(any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun `guest dynamics displays sign in without starting any feeds`() =
+        runTest(testDispatcher) {
+            Prefs.firstHomeTopNavItem = HomeTopNavItem.Dynamics
+            viewModel = createViewModel()
+            advanceUntilIdle()
+
+            assertThat(viewModel.uiState.value.hasInitialContent(HomeTopNavItem.Dynamics)).isTrue()
+            coVerify(exactly = 0) { recommendRepo.getPopularVideos(any(), any()) }
+            coVerify(exactly = 0) { recommendRepo.getRecommendVideos(any(), any()) }
+            coVerify(exactly = 0) { userRepo.getDynamicVideos(any(), any(), any(), any()) }
+        }
+
+    @Test
+    fun `startup waits only for active tab first batch or its error or empty state`() {
+        val loading = HomeUiState(isLogin = true, recommendLoading = true, popularError = true)
+        assertThat(loading.hasInitialContent(HomeTopNavItem.Recommend)).isFalse()
+        assertThat(loading.hasInitialContent(HomeTopNavItem.Dynamics)).isFalse()
+        assertThat(loading.hasInitialContent(HomeTopNavItem.Popular)).isTrue()
+        val partial = loading.copy(recommendItems = listOf(fakeUgcItem(1)))
+        assertThat(partial.hasInitialContent(HomeTopNavItem.Recommend)).isTrue()
+        assertThat(loading.copy(recommendHasMore = false).hasInitialContent(HomeTopNavItem.Recommend)).isTrue()
+        assertThat(loading.copy(dynamicError = true).hasInitialContent(HomeTopNavItem.Dynamics)).isTrue()
+    }
+
+    @Test
+    fun `offline tab does not retry until refresh`() =
+        runTest(testDispatcher) {
+            coEvery { recommendRepo.getRecommendVideos(any(), any()) } throws IOException("offline")
+            viewModel = createViewModel()
+            advanceUntilIdle()
+            viewModel.loadIfNeeded(HomeTopNavItem.Recommend)
+            advanceUntilIdle()
+            assertThat(viewModel.uiState.value.hasInitialContent(HomeTopNavItem.Recommend)).isTrue()
+            coVerify(exactly = 1) { recommendRepo.getRecommendVideos(any(), any()) }
+            viewModel.refresh(HomeTopNavItem.Recommend)
+            advanceUntilIdle()
+            coVerify(exactly = 2) { recommendRepo.getRecommendVideos(any(), any()) }
         }
 
     @Test

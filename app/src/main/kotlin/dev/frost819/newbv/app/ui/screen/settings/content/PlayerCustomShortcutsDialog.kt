@@ -44,7 +44,10 @@ import dev.frost819.newbv.app.entity.player.shortcut.PlayerCustomShortcutKeys
 import dev.frost819.newbv.app.entity.player.shortcut.PlayerCustomShortcutsStore
 import dev.frost819.newbv.app.ui.component.ContentStateKind
 import dev.frost819.newbv.app.ui.component.ContentStatePanel
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.app.ui.component.settings.SettingsMenuSelectItem
+import dev.frost819.newbv.app.ui.component.tvButtonColors
+import dev.frost819.newbv.app.ui.component.tvOutlinedButtonColors
 import dev.frost819.newbv.core.focus.touchClickable
 
 /**
@@ -218,6 +221,7 @@ private fun MainStage(
                                 modifier = Modifier.touchClickable(onClick = { onEdit(shortcut) }),
                                 onClick = { onEdit(shortcut) },
                                 selected = false,
+                                scale = TvControlScale.List,
                             )
                         }
                     }
@@ -229,15 +233,21 @@ private fun MainStage(
                     Button(
                         onClick = onAdd,
                         modifier = Modifier.touchClickable(onClick = onAdd),
+                        scale = TvControlScale.Button,
+                        colors = tvButtonColors(),
                     ) { Text("添加") }
                     OutlinedButton(
                         onClick = onClear,
                         enabled = shortcuts.isNotEmpty(),
                         modifier = Modifier.touchClickable(onClick = { if (shortcuts.isNotEmpty()) onClear() }),
+                        scale = TvControlScale.Button,
+                        colors = tvOutlinedButtonColors(),
                     ) { Text("清空") }
                     OutlinedButton(
                         onClick = onDismiss,
                         modifier = Modifier.touchClickable(onClick = onDismiss),
+                        scale = TvControlScale.Button,
+                        colors = tvOutlinedButtonColors(),
                     ) { Text("关闭") }
                 }
             }
@@ -350,6 +360,8 @@ private fun PickActionStage(
                         OutlinedButton(
                             onClick = onRemove,
                             modifier = Modifier.touchClickable(onClick = onRemove),
+                            scale = TvControlScale.Button,
+                            colors = tvOutlinedButtonColors(),
                         ) { Text("移除绑定") }
                     }
                 }
@@ -433,10 +445,14 @@ private fun ConfirmClearStage(
                     Button(
                         onClick = onConfirm,
                         modifier = Modifier.touchClickable(onClick = onConfirm),
+                        scale = TvControlScale.Button,
+                        colors = tvButtonColors(),
                     ) { Text("确定") }
                     OutlinedButton(
                         onClick = onDismiss,
                         modifier = Modifier.touchClickable(onClick = onDismiss),
+                        scale = TvControlScale.Button,
+                        colors = tvOutlinedButtonColors(),
                     ) { Text("取消") }
                 }
             }

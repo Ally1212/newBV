@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">Bevy</string>
+    <string name="playback_vip_required_title">我需要开通大会员</string>
+    <string name="playback_vip_required_body">请在哔哩哔哩开通大会员后，使用该账号观看完整剧集。</string>
 
     <!-- Login -->
     <string name="login_requesting">正在获取二维码…</string>

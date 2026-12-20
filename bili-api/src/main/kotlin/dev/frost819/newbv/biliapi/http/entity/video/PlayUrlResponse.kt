@@ -97,15 +97,15 @@ data class PlayUrlData(
 @Serializable
 data class PlayUrlV2Data(
     @SerialName("exp_info")
-    val expInfo: ExpInfo,
+    val expInfo: ExpInfo? = null,
     @SerialName("play_check")
-    val playCheck: PlayCheck,
+    val playCheck: PlayCheck? = null,
     @SerialName("play_view_business_info")
-    val playViewBusinessInfo: PlayViewBusinessInfo,
+    val playViewBusinessInfo: PlayViewBusinessInfo? = null,
     @SerialName("video_info")
-    val videoInfo: PlayUrlData,
+    val videoInfo: PlayUrlData? = null,
     @SerialName("view_info")
-    val viewInfo: ViewInfo,
+    val viewInfo: ViewInfo? = null,
 ) {
     @Serializable
     data class ExpInfo(
@@ -122,11 +122,11 @@ data class PlayUrlV2Data(
     @Serializable
     data class PlayViewBusinessInfo(
         @SerialName("episode_info")
-        val episodeInfo: EpisodeInfo,
+        val episodeInfo: EpisodeInfo? = null,
         @SerialName("season_info")
-        val seasonInfo: SeasonInfo,
+        val seasonInfo: SeasonInfo? = null,
         @SerialName("user_status")
-        val userStatus: UserStatus,
+        val userStatus: UserStatus? = null,
     ) {
         @Serializable
         data class EpisodeInfo(
@@ -163,15 +163,15 @@ data class PlayUrlV2Data(
         @Serializable
         data class UserStatus(
             @SerialName("follow_info")
-            val followInfo: FollowInfo,
+            val followInfo: FollowInfo? = null,
             @SerialName("is_login")
-            val isLogin: Int,
+            val isLogin: Int = 0,
             @SerialName("pay_info")
-            val payInfo: PayInfo,
+            val payInfo: PayInfo? = null,
             @SerialName("vip_info")
-            val vipInfo: VipInfo,
+            val vipInfo: VipInfo? = null,
             @SerialName("watch_progress")
-            val watchProgress: WatchProgress,
+            val watchProgress: WatchProgress? = null,
         ) {
             @Serializable
             data class FollowInfo(
@@ -210,15 +210,22 @@ data class PlayUrlV2Data(
     @Serializable
     data class ViewInfo(
         @SerialName("ai_repair_qn_trial_info")
-        val aiRepairQnTrialInfo: AiRepairQnTrialInfo,
+        val aiRepairQnTrialInfo: AiRepairQnTrialInfo? = null,
         @SerialName("end_page")
-        val endPage: EndPage,
+        val endPage: EndPage? = null,
         @SerialName("ext_toast")
-        val extToast: JsonElement,
+        val extToast: JsonElement? = null,
         @SerialName("qn_trial_info")
-        val qnTrialInfo: QnTrialInfo,
-        val report: Report,
+        val qnTrialInfo: QnTrialInfo? = null,
+        val report: Report? = null,
+        val dialog: Dialog? = null,
     ) {
+        @Serializable
+        data class Dialog(
+            val type: String = "",
+            val msg: String = "",
+        )
+
         @Serializable
         data class AiRepairQnTrialInfo(
             @SerialName("trial_able")

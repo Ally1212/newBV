@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -23,6 +24,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
+import dev.frost819.newbv.R
 import dev.frost819.newbv.core.theme.BVTheme
 
 /**
@@ -33,12 +35,13 @@ import dev.frost819.newbv.core.theme.BVTheme
  * - **缓冲中**：屏幕中央显示加载指示器 + "缓冲中..."
  * - **错误**：屏幕中央显示错误信息
  *
- * 三种状态互斥，优先级：error > buffering > paused。
+ * 四种状态互斥，优先级：会员限制 > 错误 > 缓冲 > 暂停。
  *
  * @param modifier 修饰符
  * @param isPlaying 是否正在播放
  * @param isBuffering 是否正在缓冲
  * @param errorMessage 错误信息；非 null 即错误态（优先于缓冲与暂停提示）
+ * @param requiresVip 当前剧集需要开通大会员，不作为播放故障显示。
  */
 @Composable
 fun PlayStateTips(
@@ -46,26 +49,28 @@ fun PlayStateTips(
     isPlaying: Boolean,
     isBuffering: Boolean,
     errorMessage: String? = null,
+    requiresVip: Boolean = false,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
-        if (!isPlaying && !isBuffering && errorMessage == null) {
-            PauseIcon(
-                modifier =
-                    Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(24.dp),
-            )
+        when {
+            requiresVip -> VipRequiredTip(Modifier.align(Alignment.Center))
+            errorMessage != null -> PlayErrorTip(Modifier.align(Alignment.Center), errorMessage)
+            isBuffering -> BufferingTip(Modifier.align(Alignment.Center))
+            !isPlaying -> PauseIcon(Modifier.align(Alignment.BottomEnd).padding(24.dp))
         }
-        if (isBuffering && errorMessage == null) {
-            BufferingTip(
-                modifier = Modifier.align(Alignment.Center),
-            )
-        }
-        if (errorMessage != null) {
-            PlayErrorTip(
-                modifier = Modifier.align(Alignment.Center),
-                errorMessage = errorMessage,
-            )
+    }
+}
+
+@Composable
+private fun VipRequiredTip(modifier: Modifier = Modifier) {
+    Surface(modifier = modifier, shape = MaterialTheme.shapes.large) {
+        Column(
+            modifier = Modifier.padding(horizontal = 32.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(stringResource(R.string.playback_vip_required_title), style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.playback_vip_required_body), style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

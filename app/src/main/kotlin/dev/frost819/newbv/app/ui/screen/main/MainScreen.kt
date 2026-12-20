@@ -54,13 +54,17 @@ import dev.frost819.newbv.data.datastore.Prefs
 fun MainScreen(
     modifier: Modifier = Modifier,
     navController: NavController,
-    onContentReady: () -> Unit = {},
     userViewModel: UserViewModel = hiltViewModel(),
+    onContentReady: () -> Unit = {},
 ) {
     val userUiState by userViewModel.uiState.collectAsState()
     val context = LocalContext.current
     var showUserPanel by remember { mutableStateOf(false) }
-    var selectedDrawerItem by rememberSaveable { mutableStateOf<LeftNaviItem?>(Prefs.homeLeftNavItem) }
+    val showUgc by Prefs.showUgcInSidebarFlow.collectAsState()
+    val showPgc by Prefs.showPgcInSidebarFlow.collectAsState()
+    val navigationItems = remember(showUgc, showPgc) { visibleLeftNaviItems(showUgc, showPgc) }
+    var requestedDrawerItem by rememberSaveable { mutableStateOf<LeftNaviItem?>(Prefs.homeLeftNavItem) }
+    val selectedDrawerItem = requestedDrawerItem?.let { it.takeIf(navigationItems::contains) ?: LeftNaviItem.Home }
     val pageStateHolder = rememberSaveableStateHolder()
     var focusInitialized by rememberSaveable { mutableStateOf(false) }
 
@@ -88,7 +92,7 @@ fun MainScreen(
 
     LaunchedEffect(Unit) {
         withFrameNanos { }
-        onContentReady()
+        if (selectedDrawerItem != LeftNaviItem.Home) onContentReady()
         if (!focusInitialized) {
             focusInitialized = true
             // 冷启动时 Compose 会默认聚焦首个可聚焦元素（左侧栏头像），
@@ -107,8 +111,9 @@ fun MainScreen(
         LeftNaviContent(
             avatar = userUiState.avatar.takeIf { userUiState.isLogin }.orEmpty(),
             selectedItem = selectedDrawerItem,
-            onLeftNaviItemChanged = { selectedDrawerItem = it },
-            onOpenSettings = { selectedDrawerItem = null },
+            items = navigationItems,
+            onLeftNaviItemChanged = { requestedDrawerItem = it },
+            onOpenSettings = { requestedDrawerItem = null },
             onFocusToContent = onFocusToContent,
             focusSaver = focusSaver,
             autoSelectOnFocus = focusInitialized,
@@ -122,6 +127,7 @@ fun MainScreen(
                             navFocusRequester = homeFocusRequester,
                             navController = navController,
                             focusSaver = focusSaver,
+                            onContentReady = onContentReady,
                         )
                     LeftNaviItem.Search -> {
                         val searchInputViewModel: dev.frost819.newbv.app.viewmodel.search.SearchInputViewModel =

@@ -77,6 +77,8 @@ internal object PrefKeys {
     // ===== 应用界面 =====
     val density = floatPreferencesKey("density")
     val homeLeftNavItem = intPreferencesKey("home_left_nav")
+    val showUgcInSidebar = booleanPreferencesKey("show_ugc_in_sidebar")
+    val showPgcInSidebar = booleanPreferencesKey("show_pgc_in_sidebar")
     val firstHomeTopNavItem = intPreferencesKey("first_home_top_nav")
     val firstPersonalTopNavItem = intPreferencesKey("first_personal_top_nav")
     val showHotword = booleanPreferencesKey("shw")

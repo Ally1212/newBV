@@ -20,7 +20,9 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import dev.frost819.newbv.BuildConfig
 import dev.frost819.newbv.app.network.GithubApi
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.app.ui.component.settings.UpdateDialog
+import dev.frost819.newbv.app.ui.component.tvButtonColors
 import dev.frost819.newbv.app.ui.screen.settings.SettingsMenuNavItem
 import dev.frost819.newbv.core.focus.touchClickable
 import dev.frost819.newbv.core.log.Loggers
@@ -71,6 +73,8 @@ fun AboutSetting(modifier: Modifier = Modifier) {
             Button(
                 onClick = { showUpdateDialog = true },
                 modifier = Modifier.touchClickable(onClick = { showUpdateDialog = true }),
+                scale = TvControlScale.Button,
+                colors = tvButtonColors(),
             ) {
                 Text(text = "检查更新")
             }

@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LiveTv
@@ -26,6 +28,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -66,10 +69,10 @@ import dev.frost819.newbv.data.datastore.LeftNaviItem
 private val NaviRailWidth = 118.dp
 
 /** 单个导航项的可点击高度。 */
-private val NaviEntryHeight = 66.dp
+private val NaviEntryHeight = 60.dp
 
 /** 焦点胶囊圆角。 */
-private val NaviEntryShape = RoundedCornerShape(14.dp)
+private val NaviEntryShape = RoundedCornerShape(18.dp)
 
 /** 导航项图标尺寸。 */
 private val NaviIconSize = 24.dp
@@ -94,6 +97,18 @@ val LeftNaviDisplayOrder: List<LeftNaviItem> =
         LeftNaviItem.Personal,
     )
 
+internal fun visibleLeftNaviItems(
+    showUgc: Boolean = false,
+    showPgc: Boolean = false,
+): List<LeftNaviItem> =
+    LeftNaviDisplayOrder.filter { item ->
+        when (item) {
+            LeftNaviItem.UGC -> showUgc
+            LeftNaviItem.PGC -> showPgc
+            else -> true
+        }
+    }
+
 /**
  * 左侧导航栏。
  *
@@ -111,6 +126,7 @@ val LeftNaviDisplayOrder: List<LeftNaviItem> =
  *
  * @param avatar 头像 URL。
  * @param selectedItem 当前选中的导航项。
+ * @param items 当前可见的导航项，不含固定在末尾的设置。
  * @param onLeftNaviItemChanged 导航项切换回调。
  * @param onOpenSettings 打开设置回调。
  * @param onFocusToContent 聚焦内容区回调，返回是否成功。
@@ -127,6 +143,7 @@ fun LeftNaviContent(
     focusSaver: FocusSaver,
     autoSelectOnFocus: Boolean = true,
     currentEntryFocusRequester: FocusRequester = remember { FocusRequester() },
+    items: List<LeftNaviItem> = visibleLeftNaviItems(),
 ) {
     val focusManager = LocalFocusManager.current
 
@@ -160,38 +177,41 @@ fun LeftNaviContent(
                 Modifier
                     .fillMaxWidth()
                     .fillMaxHeight()
-                    .padding(horizontal = 10.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.Center,
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 10.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            LeftNaviDisplayOrder.forEach { item ->
-                val isCurrent = selectedItem == item
-                NaviEntry(
-                    modifier = if (isCurrent) Modifier.focusRequester(currentEntryFocusRequester) else Modifier,
-                    label = item.displayName,
-                    isCurrent = isCurrent,
-                    focusKey = "nav_${item.name}",
-                    focusSaver = focusSaver,
-                    onSelect = { onLeftNaviItemChanged(item) },
-                    autoSelectOnFocus = autoSelectOnFocus,
-                    leading = { tint ->
-                        if (item == LeftNaviItem.Personal && avatar.isNotBlank()) {
-                            AsyncImage(
-                                modifier = Modifier.size(NaviIconSize).clip(CircleShape),
-                                model = avatar,
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                            )
-                        } else {
-                            Icon(
-                                imageVector = item.displayIcon,
-                                contentDescription = null,
-                                tint = tint,
-                                modifier = Modifier.size(NaviIconSize),
-                            )
-                        }
-                    },
-                )
+            items.forEach { item ->
+                key(item) {
+                    val isCurrent = selectedItem == item
+                    NaviEntry(
+                        modifier = if (isCurrent) Modifier.focusRequester(currentEntryFocusRequester) else Modifier,
+                        label = item.displayName,
+                        isCurrent = isCurrent,
+                        focusKey = "nav_${item.name}",
+                        focusSaver = focusSaver,
+                        onSelect = { onLeftNaviItemChanged(item) },
+                        autoSelectOnFocus = autoSelectOnFocus,
+                        leading = { tint ->
+                            if (item == LeftNaviItem.Personal && avatar.isNotBlank()) {
+                                AsyncImage(
+                                    modifier = Modifier.size(NaviIconSize).clip(CircleShape),
+                                    model = avatar,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = item.displayIcon,
+                                    contentDescription = null,
+                                    tint = tint,
+                                    modifier = Modifier.size(NaviIconSize),
+                                )
+                            }
+                        },
+                    )
+                }
             }
             Box(
                 modifier =
@@ -281,7 +301,7 @@ private fun NaviEntry(
                 .background(containerColor, NaviEntryShape)
                 .padding(horizontal = 4.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
         leading(contentColor)
         Text(

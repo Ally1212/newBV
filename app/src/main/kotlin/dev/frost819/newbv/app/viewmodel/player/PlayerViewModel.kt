@@ -23,12 +23,14 @@ import dev.frost819.newbv.app.util.VideoCapabilityProvider
 import dev.frost819.newbv.app.util.VideoDecodeProfile
 import dev.frost819.newbv.app.util.collectCodecs
 import dev.frost819.newbv.app.util.findTrack
+import dev.frost819.newbv.app.util.isUnavailablePreviewSource
 import dev.frost819.newbv.app.util.orderQualities
 import dev.frost819.newbv.app.util.pickDecodableProfile
 import dev.frost819.newbv.app.util.toPlaybackLoadErrorMessage
 import dev.frost819.newbv.app.util.trackMatchesCodec
 import dev.frost819.newbv.biliapi.entity.ApiType
 import dev.frost819.newbv.biliapi.entity.DashVideo
+import dev.frost819.newbv.biliapi.entity.PgcVipRequiredException
 import dev.frost819.newbv.biliapi.entity.PlayData
 import dev.frost819.newbv.biliapi.entity.video.HeartbeatVideoType
 import dev.frost819.newbv.biliapi.entity.video.VideoDetail
@@ -212,6 +214,10 @@ class PlayerViewModel
                     // 仅网络类错误换 CDN 有意义：解码 / 音频管线错误换源地址不会改善，
                     // 直接进入错误态（音频回退由 onAudioDecodeUnsupported 单独处理）
                     if (Prefs.autoSelectCdn && error.isNetworkError() && tryNextCdnFallback()) return
+                    if (playData?.vipRequiredForFullPlayback == true && error.isUnavailablePreviewSource()) {
+                        showVipRequirement()
+                        return
+                    }
                     // 其余错误进入错误态
                     failPlayback(error.toPlaybackErrorMessage())
                 }
@@ -252,7 +258,8 @@ class PlayerViewModel
                 override fun onPause() {
                     logger.info { "onPause" }
                     // 出错后 ExoPlayer 会紧跟着回调 isPlaying=false，不能把错误态覆盖成暂停态
-                    if (_uiState.value.playerState is PlayerState.Error) return
+                    val state = _uiState.value.playerState
+                    if (state is PlayerState.Error || state == PlayerState.VipRequired) return
                     _uiState.update { it.copy(playerState = PlayerState.Paused) }
                 }
 
@@ -265,6 +272,10 @@ class PlayerViewModel
                     logger.info { "onEnd" }
                     stopSeekerUpdater()
                     stopDebugInfoUpdater()
+                    if (playData?.vipRequiredForFullPlayback == true) {
+                        showVipRequirement()
+                        return
+                    }
                     _uiState.update { it.copy(playerState = PlayerState.Ended) }
                     viewModelScope.launch { _uiEffect.emit(PlayerUiEffect.PlayEnded) }
                 }
@@ -877,6 +888,8 @@ class PlayerViewModel
                         launch { updateVideoPages() }
                     } catch (e: CancellationException) {
                         throw e
+                    } catch (_: PgcVipRequiredException) {
+                        showVipRequirement()
                     } catch (e: Exception) {
                         logger.error(e) { "Loading video data error: $e" }
                         failPlayback(e.toPlaybackLoadErrorMessage())
@@ -1140,6 +1153,17 @@ class PlayerViewModel
             }
         }
 
+        private fun showVipRequirement() {
+            previewTipCountdownJob?.cancel()
+            _uiState.update {
+                it.copy(
+                    playerState = PlayerState.VipRequired,
+                    isBuffering = false,
+                    showPreviewTip = false,
+                )
+            }
+        }
+
         /** 「画质|编码」组合键。 */
         private fun profileKey(
             quality: Int,
@@ -1153,15 +1177,8 @@ class PlayerViewModel
             cid: Long,
             epid: Int = 0,
         ) {
-            try {
-                val mediaUrls = fetchMediaUrls(aid, cid, epid)
-                withContext(Dispatchers.Main) { executePlayback(mediaUrls) }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                logger.error(e) { "Failed to load media: ${e.message}" }
-                throw IllegalStateException(e.message, e)
-            }
+            val mediaUrls = fetchMediaUrls(aid, cid, epid)
+            withContext(Dispatchers.Main) { executePlayback(mediaUrls) }
         }
 
         private suspend fun fetchMediaUrls(
@@ -1170,8 +1187,10 @@ class PlayerViewModel
             epid: Int,
         ): MediaUrls {
             val config = loadPlaybackConfig(aid, cid, epid)
-            return resolveMediaUrls(config.qn, config.codec, config.audio)
-                ?: throw IllegalStateException("视频源解析失败")
+            return resolveMediaUrls(config.qn, config.codec, config.audio) ?: run {
+                if (playData?.vipRequiredForFullPlayback == true) throw PgcVipRequiredException()
+                error("视频源解析失败")
+            }
         }
 
         private suspend fun loadPlaybackConfig(

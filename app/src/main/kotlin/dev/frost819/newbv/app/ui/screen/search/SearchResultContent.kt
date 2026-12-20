@@ -48,6 +48,7 @@ import androidx.tv.material3.Text
 import dev.frost819.newbv.app.ui.component.ListFooterTip
 import dev.frost819.newbv.app.ui.component.TopNav
 import dev.frost819.newbv.app.ui.component.TopNavItem
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.app.ui.component.VIDEO_GRID_COLUMNS
 import dev.frost819.newbv.app.ui.component.focusSaverItem
 import dev.frost819.newbv.app.ui.component.livecard.LiveRoomCard
@@ -55,6 +56,7 @@ import dev.frost819.newbv.app.ui.component.livecard.LiveRoomCardData
 import dev.frost819.newbv.app.ui.component.rememberFocusSaver
 import dev.frost819.newbv.app.ui.component.search.SearchResultFilter
 import dev.frost819.newbv.app.ui.component.search.UpCard
+import dev.frost819.newbv.app.ui.component.tvIconButtonColors
 import dev.frost819.newbv.app.ui.component.videocard.SeasonCard
 import dev.frost819.newbv.app.ui.component.videocard.SeasonCardData
 import dev.frost819.newbv.app.ui.component.videocard.SmallVideoCard
@@ -357,6 +359,8 @@ fun SearchResultContent(
                         .padding(top = 16.dp, end = 40.dp)
                         .touchClickable(onClick = { viewModel.toggleFilter(true) }),
                 onClick = { viewModel.toggleFilter(true) },
+                scale = TvControlScale.Button,
+                colors = tvIconButtonColors(),
             ) {
                 Icon(
                     imageVector = Icons.Rounded.FilterList,

@@ -4,6 +4,7 @@ import bilibili.app.playerunite.v1.playViewUniteReply
 import bilibili.pgc.gateway.player.v2.dashItem
 import bilibili.pgc.gateway.player.v2.dashVideo
 import bilibili.pgc.gateway.player.v2.dolbyItem
+import bilibili.pgc.gateway.player.v2.episodeInfo
 import bilibili.pgc.gateway.player.v2.playViewBusinessInfo
 import bilibili.pgc.gateway.player.v2.playViewReply
 import bilibili.pgc.gateway.player.v2.responseUrl
@@ -40,6 +41,38 @@ import bilibili.playershared.vodInfo as sharedVodInfo
  * 去重、排序、优先级与 needPay 聚合逻辑。所有测试为纯数据变换，不依赖网络。
  */
 class PlayDataTest {
+    @Test
+    fun `PGC App detects an explicitly restricted episode without media`() {
+        val reply =
+            playViewReply {
+                business =
+                    playViewBusinessInfo {
+                        episodeInfo = episodeInfo { epStatus = 13 }
+                    }
+            }
+
+        val result = PlayData.fromPgcPlayViewReply(reply)
+
+        assertThat(result.vipRequiredForFullPlayback).isTrue()
+        assertThat(result.hasPlayableVideo).isFalse()
+    }
+
+    @Test
+    fun `PGC quality restriction alone does not imply a VIP episode`() {
+        val reply =
+            playViewReply {
+                videoInfo =
+                    videoInfo {
+                        streamList += stream { info = streamInfo { needVip = true } }
+                    }
+            }
+
+        val result = PlayData.fromPgcPlayViewReply(reply)
+
+        assertThat(result.hasPlayableVideo).isFalse()
+        assertThat(result.vipRequiredForFullPlayback).isFalse()
+    }
+
     // region ---- 测试夹具构造辅助 ----
 
     private fun segmentBase() =

@@ -19,11 +19,14 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.tv.material3.Button
 import androidx.tv.material3.FilterChip
-import androidx.tv.material3.FilterChipDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import dev.frost819.newbv.app.ui.component.TvControlScale
+import dev.frost819.newbv.app.ui.component.tvButtonColors
+import dev.frost819.newbv.app.ui.component.tvFilterChipColors
+import dev.frost819.newbv.app.ui.component.tvOutlinedButtonColors
 import dev.frost819.newbv.biliapi.repositories.SearchFilterDuration
 import dev.frost819.newbv.biliapi.repositories.SearchFilterOrderType
 import dev.frost819.newbv.core.focus.touchClickable
@@ -102,20 +105,10 @@ fun SearchResultFilter(
                                 selected = currentOrder == order,
                                 onClick = { currentOrder = order },
                                 modifier = Modifier.touchClickable(onClick = { currentOrder = order }),
-                                colors =
-                                    FilterChipDefaults.colors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    ),
+                                scale = TvControlScale.FilterChip,
+                                colors = tvFilterChipColors(),
                             ) {
-                                Text(
-                                    text = label,
-                                    color =
-                                        if (currentOrder == order) {
-                                            MaterialTheme.colorScheme.onPrimaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface
-                                        },
-                                )
+                                Text(text = label)
                             }
                         }
                     }
@@ -137,20 +130,10 @@ fun SearchResultFilter(
                                 selected = currentDuration == duration,
                                 onClick = { currentDuration = duration },
                                 modifier = Modifier.touchClickable(onClick = { currentDuration = duration }),
-                                colors =
-                                    FilterChipDefaults.colors(
-                                        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    ),
+                                scale = TvControlScale.FilterChip,
+                                colors = tvFilterChipColors(),
                             ) {
-                                Text(
-                                    text = label,
-                                    color =
-                                        if (currentDuration == duration) {
-                                            MaterialTheme.colorScheme.onPrimaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface
-                                        },
-                                )
+                                Text(text = label)
                             }
                         }
                     }
@@ -163,6 +146,8 @@ fun SearchResultFilter(
                     OutlinedButton(
                         onClick = onDismiss,
                         modifier = Modifier.touchClickable(onClick = onDismiss),
+                        scale = TvControlScale.Button,
+                        colors = tvOutlinedButtonColors(),
                     ) {
                         Text("取消")
                     }
@@ -172,6 +157,8 @@ fun SearchResultFilter(
                                 .padding(start = 8.dp)
                                 .touchClickable(onClick = { onConfirm(currentOrder, currentDuration) }),
                         onClick = { onConfirm(currentOrder, currentDuration) },
+                        scale = TvControlScale.Button,
+                        colors = tvButtonColors(),
                     ) {
                         Text("确定")
                     }

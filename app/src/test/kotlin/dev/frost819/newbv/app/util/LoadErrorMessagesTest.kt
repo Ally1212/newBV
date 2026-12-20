@@ -1,5 +1,6 @@
 package dev.frost819.newbv.app.util
 
+import androidx.media3.common.PlaybackException
 import com.google.common.truth.Truth.assertThat
 import dev.frost819.newbv.biliapi.http.entity.RiskControlException
 import org.junit.jupiter.api.Test
@@ -12,6 +13,18 @@ import java.net.SocketTimeoutException
  * 保证播放数据加载失败时不再把英文异常信息直接丢给用户，且能识别被包装过的底层原因。
  */
 class LoadErrorMessagesTest {
+    @Test
+    fun `preview source rejection is distinct from a network timeout`() {
+        assertThat(
+            IOException().isUnavailablePreviewSource(PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED),
+        ).isTrue()
+        assertThat(
+            SocketTimeoutException().isUnavailablePreviewSource(
+                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
+            ),
+        ).isFalse()
+    }
+
     @Test
     fun `risk control exception maps to risk control message`() {
         val error = RiskControlException("请求过于频繁")

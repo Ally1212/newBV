@@ -31,6 +31,7 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import dev.frost819.newbv.app.data.VideoSharedState
 import dev.frost819.newbv.app.entity.player.shortcut.PlayerCustomShortcutAction
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.core.focus.touchClickable
 import dev.frost819.newbv.core.theme.BVTheme
 
@@ -156,6 +157,7 @@ private fun InteractionAction(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
+        scale = TvControlScale.Surface,
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),

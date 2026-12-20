@@ -3,13 +3,14 @@ package dev.frost819.newbv.app.ui.screen.home
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
@@ -26,10 +27,12 @@ import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.HomeTabItem
 import dev.frost819.newbv.app.ui.component.TopNav
 import dev.frost819.newbv.app.viewmodel.home.HomeViewModel
+import dev.frost819.newbv.app.viewmodel.home.hasInitialContent
 import dev.frost819.newbv.core.interaction.InputMethod
 import dev.frost819.newbv.core.interaction.currentInputMethod
 import dev.frost819.newbv.data.datastore.HomeTopNavItem
 import dev.frost819.newbv.data.datastore.Prefs
+import kotlinx.coroutines.flow.first
 import androidx.compose.material3.Scaffold as Material3Scaffold
 
 /**
@@ -41,6 +44,7 @@ import androidx.compose.material3.Scaffold as Material3Scaffold
  * @param navFocusRequester 顶部 Tab 的焦点请求器（由 MainScreen 传入）。
  * @param navController 导航控制器（跳转详情页等）。
  * @param focusSaver 焦点恢复器（由 MainScreen 共享传入）。
+ * @param onContentReady 当前栏首批内容、空状态或错误提示可显示时通知启动页。
  */
 @Composable
 fun HomeContent(
@@ -48,12 +52,20 @@ fun HomeContent(
     navController: NavController,
     focusSaver: FocusSaver,
     viewModel: HomeViewModel = hiltViewModel(),
+    onContentReady: () -> Unit = {},
 ) {
     val firstTab = remember { Prefs.firstHomeTopNavItem }
     var selectedTab by rememberSaveable { mutableStateOf(firstTab) }
     var previousTab by remember { mutableStateOf(selectedTab) }
-    val uiState by viewModel.uiState.collectAsState()
     val prefetchEnabled = currentInputMethod() == InputMethod.DPad
+
+    LaunchedEffect(viewModel, selectedTab) {
+        val tab = selectedTab
+        viewModel.loadIfNeeded(tab)
+        viewModel.uiState.first { it.hasInitialContent(tab) }
+        withFrameNanos { }
+        onContentReady()
+    }
 
     // 三个子 Tab 的网格滚动状态上提到这里：切换时会销毁子树，
     // 留在子页里的 rememberLazyGridState 会随之丢失，回来时列表跳回顶部。
@@ -83,9 +95,6 @@ fun HomeContent(
                     if (selectedTab != tab) {
                         previousTab = selectedTab
                         selectedTab = tab
-                    }
-                    if (tab == HomeTopNavItem.Dynamics && uiState.dynamicItems.isEmpty()) {
-                        viewModel.loadDynamic()
                     }
                 },
                 onClick = { nav ->

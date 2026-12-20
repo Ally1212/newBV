@@ -42,6 +42,8 @@ import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import dev.frost819.newbv.app.entity.player.VideoListItem
+import dev.frost819.newbv.app.ui.component.TvControlScale
+import dev.frost819.newbv.app.ui.component.tvSelectionColors
 import dev.frost819.newbv.biliapi.entity.video.VideoPage
 import dev.frost819.newbv.core.focus.touchClickable
 import dev.frost819.newbv.core.theme.BVTheme
@@ -275,15 +277,8 @@ fun PlayerListItem(
                 .touchClickable(onClick = onClick),
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.small),
-        colors =
-            ClickableSurfaceDefaults.colors(
-                containerColor =
-                    if (selected) {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
-                    } else {
-                        Color.Transparent
-                    },
-            ),
+        colors = tvSelectionColors(selected, Color.Transparent, MaterialTheme.colorScheme.onSurface),
+        scale = TvControlScale.Surface,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),

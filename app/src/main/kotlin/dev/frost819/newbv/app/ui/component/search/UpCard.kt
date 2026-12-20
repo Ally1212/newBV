@@ -18,6 +18,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.core.focus.touchClickable
 
 /**
@@ -46,6 +47,7 @@ fun UpCard(
                 containerColor = MaterialTheme.colorScheme.surface,
                 focusedContainerColor = MaterialTheme.colorScheme.inverseSurface,
             ),
+        scale = TvControlScale.Surface,
     ) {
         Column(
             modifier =

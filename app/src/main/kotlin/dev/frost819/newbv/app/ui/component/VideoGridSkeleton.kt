@@ -21,11 +21,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -189,7 +191,7 @@ private fun SkeletonBlock(
 /**
  * 在自身范围内绘制一条横向扫过的高光。
  *
- * 进度在 drawBehind 的绘制 lambda 内读取，因此每帧只触发重绘、不会触发重组；
+ * 渐变按尺寸缓存，进度在绘制阶段读取，每帧只移动光带，不重新创建渐变；
  * [phase] 用于让相邻块错开相位。
  */
 private fun Modifier.shimmer(
@@ -197,18 +199,21 @@ private fun Modifier.shimmer(
     progress: State<Float>,
     phase: Float,
 ): Modifier =
-    drawBehind {
+    drawWithCache {
         val band = size.width * 0.75f
-        val current = (progress.value + phase) % 1f
-        val startX = -band + current * (size.width + band)
-        drawRect(
-            brush =
-                Brush.linearGradient(
-                    colors = listOf(Color.Transparent, highlight, Color.Transparent),
-                    start = Offset(startX, 0f),
-                    end = Offset(startX + band, 0f),
-                ),
-        )
+        val bandSize = Size(band, size.height)
+        val brush =
+            Brush.linearGradient(
+                colors = listOf(Color.Transparent, highlight, Color.Transparent),
+                start = Offset.Zero,
+                end = Offset(band, 0f),
+            )
+        onDrawBehind {
+            val current = (progress.value + phase) % 1f
+            translate(left = -band + current * (size.width + band)) {
+                drawRect(brush, size = bandSize)
+            }
+        }
     }
 
 @Preview(showBackground = true)

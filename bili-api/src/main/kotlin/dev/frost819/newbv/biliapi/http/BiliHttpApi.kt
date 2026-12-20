@@ -157,23 +157,7 @@ object BiliHttpApi {
     private const val SOCKET_TIMEOUT_MS = 20_000L
 
     private var endPoint: String = "api.bilibili.com"
-    private var clientInstance: HttpClient? = null
-    private val client: HttpClient
-        get() = clientInstance ?: createClient().also { clientInstance = it }
-
-    /**
-     * 在后台协程预创建 Ktor HttpClient，与 UI 初始化并行执行。
-     * 创建完成后赋值给 [clientInstance]，使首次网络请求时 [client] 直接可用，避免串行等待。
-     */
-    fun warmUpClient() {
-        if (clientInstance == null) {
-            CoroutineScope(Dispatchers.IO).launch {
-                if (clientInstance == null) {
-                    clientInstance = createClient()
-                }
-            }
-        }
-    }
+    private val client: HttpClient by lazy { createClient() }
 
     private val json =
         Json {
@@ -227,7 +211,6 @@ object BiliHttpApi {
         CoroutineScope(Dispatchers.IO).launch {
             updateWbi()
         }
-        warmUpClient()
     }
 
     /**

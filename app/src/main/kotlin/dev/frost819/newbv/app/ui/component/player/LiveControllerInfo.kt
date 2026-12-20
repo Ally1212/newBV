@@ -47,6 +47,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import dev.frost819.newbv.R
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.core.focus.touchClickable
 import kotlinx.coroutines.delay
 
@@ -276,6 +277,7 @@ private fun LiveControllerInfoBottom(
                         modifier = Modifier.touchClickable(onClick = action),
                         onClick = action,
                         shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.small),
+                        scale = TvControlScale.Surface,
                     ) {
                         Icon(
                             painter = painterResource(id = icon),

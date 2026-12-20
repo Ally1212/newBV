@@ -42,6 +42,7 @@ import androidx.tv.material3.Text
 import dev.frost819.newbv.app.ui.component.ContentStateKind
 import dev.frost819.newbv.app.ui.component.ContentStatePanel
 import dev.frost819.newbv.app.ui.component.LoadingTip
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.app.viewmodel.settings.LogViewerViewModel
 import dev.frost819.newbv.core.focus.touchClickable
 import io.github.g0dkar.qrcode.QRCode
@@ -142,6 +143,7 @@ fun LogViewerScreen(
                             headlineContent = {
                                 Text(text = "手动保存日志")
                             },
+                            scale = TvControlScale.List,
                         )
                     }
 
@@ -168,6 +170,7 @@ fun LogViewerScreen(
                                     Text(text = "${file.length() / 1024} KB")
                                 }
                             },
+                            scale = TvControlScale.List,
                         )
                     }
 

@@ -9,11 +9,13 @@ import bilibili.pgc.gateway.player.v2.playViewReq
 import bilibili.playershared.videoVod
 import dev.frost819.newbv.biliapi.entity.ApiType
 import dev.frost819.newbv.biliapi.entity.CodeType
+import dev.frost819.newbv.biliapi.entity.PgcVipRequiredException
 import dev.frost819.newbv.biliapi.entity.PlayData
 import dev.frost819.newbv.biliapi.entity.danmaku.DanmakuMask
 import dev.frost819.newbv.biliapi.entity.danmaku.DanmakuMaskType
 import dev.frost819.newbv.biliapi.entity.danmaku.DanmakuMeta
 import dev.frost819.newbv.biliapi.entity.danmaku.toDanmakuMeta
+import dev.frost819.newbv.biliapi.entity.isPgcVipDenial
 import dev.frost819.newbv.biliapi.entity.video.HeartbeatVideoType
 import dev.frost819.newbv.biliapi.entity.video.Subtitle
 import dev.frost819.newbv.biliapi.entity.video.VideoShot
@@ -21,6 +23,7 @@ import dev.frost819.newbv.biliapi.grpc.utils.handleGrpcException
 import dev.frost819.newbv.biliapi.http.BiliHttpApi
 import dev.frost819.newbv.biliapi.http.entity.danmaku.DanmakuData
 import dev.frost819.newbv.biliapi.http.entity.danmaku.toDanmakuDataList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -135,7 +138,7 @@ class VideoPlayRepository(
         )
         return when (preferApiType) {
             ApiType.Web -> {
-                val playUrlData =
+                val response =
                     BiliHttpApi
                         .getPgcVideoPlayUrlV2(
                             av = aid,
@@ -145,9 +148,12 @@ class VideoPlayRepository(
                             qn = 127,
                             fnver = 0,
                             fourk = 1,
-                        ).getResponseData()
+                        )
 
-                PlayData.fromPlayUrlV2Data(playUrlData)
+                if (response.code != 0 && response.message.isPgcVipDenial()) throw PgcVipRequiredException()
+                val playData = PlayData.fromPlayUrlV2Data(response.getResponseData())
+                if (!playData.hasPlayableVideo && playData.vipRequiredForFullPlayback) throw PgcVipRequiredException()
+                playData
             }
 
             ApiType.App -> {
@@ -174,32 +180,32 @@ class VideoPlayRepository(
                                         preferCodecType = codecType.toPgcPlayUrlCodeType()
                                     }
                                 async {
-                                    val playReply =
-                                        runCatching {
+                                    try {
+                                        val reply =
                                             pgcPlayUrlStub?.playView(req)
                                                 ?: throw IllegalStateException("Pgc play url stub is not initialized")
-                                        }.onFailure {
-                                            // dont throw
-                                            runCatching { handleGrpcException(it) }
-                                                .onFailure {
-                                                    println(
-                                                        "get pgc play data failed: " +
-                                                            "[aid=$aid, cid=$cid, epid=$epid, codec=$codecType]",
-                                                    )
-                                                    it.printStackTrace()
-                                                }
-                                        }.getOrNull()
-                                    playReply
+                                        Result.success(PlayData.fromPgcPlayViewReply(reply))
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (error: Exception) {
+                                        val failure =
+                                            runCatching { handleGrpcException(error) }.exceptionOrNull() ?: error
+                                        val denied = failure.message?.isPgcVipDenial() == true
+                                        Result.failure(if (denied) PgcVipRequiredException(failure) else failure)
+                                    }
                                 }
                             }.awaitAll()
-                    val result =
-                        replies
-                            .map {
-                                it?.let { PlayData.fromPgcPlayViewReply(it) }
-                            }.reduce { acc, playData ->
-                                acc?.let { playData?.let { acc + playData } ?: acc } ?: playData
-                            } ?: throw IllegalStateException("All codec types are failed to get play data")
-                    result
+                    val playData = replies.mapNotNull { it.getOrNull() }
+                    val playable = playData.filter { it.hasPlayableVideo }
+                    val full = playable.filterNot { it.needPay }
+                    val streams = full.ifEmpty { playable }
+                    if (streams.isNotEmpty()) return@withContext streams.reduce(PlayData::plus)
+                    if (playData.any { it.vipRequiredForFullPlayback }) throw PgcVipRequiredException()
+                    replies.firstNotNullOfOrNull { it.exceptionOrNull() as? PgcVipRequiredException }?.let { throw it }
+                    throw IllegalStateException(
+                        "All codec types are failed to get play data",
+                        replies.first().exceptionOrNull(),
+                    )
                 }
             }
         }

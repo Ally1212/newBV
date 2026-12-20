@@ -45,7 +45,7 @@ import kotlinx.coroutines.launch
  *
  * @param shape 边框形状，默认 [ShapeDefaults.Large]。
  * @param animate 是否启用呼吸动画。
- * @param color 边框颜色，默认使用当前主题的边框色。
+ * @param color 边框颜色，默认使用统一的电视焦点色。
  * @param width 边框宽度，默认 3dp。
  */
 fun Modifier.focusedBorder(
@@ -56,7 +56,7 @@ fun Modifier.focusedBorder(
 ): Modifier =
     composed {
         val tracker = LocalInteractionTracker.current
-        val resolvedColor = color ?: MaterialTheme.colorScheme.border
+        val resolvedColor = color ?: TvFocus.Blue
         var hasFocus by remember { mutableStateOf(false) }
 
         val showBorder =
@@ -67,22 +67,24 @@ fun Modifier.focusedBorder(
                 hasFocus
             }
 
-        val infiniteTransition = rememberInfiniteTransition(label = "focused-border-transition")
-        val animateColor by infiniteTransition.animateColor(
-            initialValue = resolvedColor.copy(alpha = 1f),
-            targetValue = resolvedColor.copy(alpha = 0.1f),
-            animationSpec =
-                infiniteRepeatable(
-                    animation = tween(1000, easing = LinearEasing),
-                    repeatMode = RepeatMode.Reverse,
-                ),
-            label = "focused-border-color",
-        )
         val borderColor =
-            if (showBorder) {
-                if (animate) animateColor else resolvedColor
-            } else {
-                Color.Transparent
+            when {
+                !showBorder -> Color.Transparent
+                !animate -> resolvedColor
+                else -> {
+                    val transition = rememberInfiniteTransition(label = "focused-border-transition")
+                    transition
+                        .animateColor(
+                            initialValue = resolvedColor.copy(alpha = 1f),
+                            targetValue = resolvedColor.copy(alpha = 0.1f),
+                            animationSpec =
+                                infiniteRepeatable(
+                                    animation = tween(1000, easing = LinearEasing),
+                                    repeatMode = RepeatMode.Reverse,
+                                ),
+                            label = "focused-border-color",
+                        ).value
+                }
             }
 
         onFocusChanged { hasFocus = it.hasFocus }
@@ -95,9 +97,9 @@ fun Modifier.focusedBorder(
  * 触屏模式下保持显示缩放效果（D-Pad 用户看到放大，触屏用户看到缩小）。
  * 注意：与 [focusedBorder] 不同，[focusedScale] 不会根据输入方式隐藏。
  *
- * @param scale 未获焦点时的缩放比例，默认 0.9。
+ * @param scale 未获焦点时的缩放比例，默认让获焦时相对放大 4%。
  */
-fun Modifier.focusedScale(scale: Float = 0.9f): Modifier =
+fun Modifier.focusedScale(scale: Float = 1f / TvFocus.SCALE): Modifier =
     composed {
         var hasFocus by remember { mutableStateOf(false) }
         val scaleValue by animateFloatAsState(

@@ -41,6 +41,7 @@ import dev.frost819.newbv.app.ui.component.ContentStateKind
 import dev.frost819.newbv.app.ui.component.ContentStatePanel
 import dev.frost819.newbv.app.ui.component.LoadingTip
 import dev.frost819.newbv.app.ui.component.RetryButton
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.app.ui.component.TvLazyVerticalGrid
 import dev.frost819.newbv.app.ui.component.focusSaverItem
 import dev.frost819.newbv.app.ui.component.rememberFocusSaver
@@ -139,6 +140,7 @@ private fun FollowedUserCard(
     Surface(
         modifier = modifier.touchClickable(onClick = onClick),
         onClick = onClick,
+        scale = TvControlScale.Surface,
     ) {
         Row(
             modifier =

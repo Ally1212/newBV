@@ -1,14 +1,17 @@
 package dev.frost819.newbv.app.ui.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,22 +27,18 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.MaterialTheme
-import androidx.tv.material3.Tab
-import androidx.tv.material3.TabColors
-import androidx.tv.material3.TabDefaults
-import androidx.tv.material3.TabRow
-import androidx.tv.material3.TabRowScope
 import androidx.tv.material3.Text
-import dev.frost819.newbv.core.focus.touchClickable
 
 /**
  * 顶部导航 Tab 栏。
  *
- * TV Material3 [TabRow] 封装，支持 D-Pad 焦点导航。
+ * 支持 D-Pad 自动切换与横向滚动的胶囊标签组。
  * Tab 切换时触发 [onSelectedChanged]，点击同一 Tab 触发 [onClick]（用于刷新）。
  *
  * @param items Tab 项列表（已按首选项排序）。
@@ -70,27 +69,14 @@ fun TopNav(
                 .padding(12.dp, 8.dp),
         horizontalArrangement = Arrangement.Center,
     ) {
-        val colorScheme = MaterialTheme.colorScheme
-        val selectionColors = navigationSelectionColors(colorScheme.surface)
-        // 文字颜色与胶囊底色成对取值，保证亮暗主题都有足够对比度。
-        val tabColors =
-            TabDefaults.pillIndicatorTabColors(
-                contentColor = colorScheme.onSurfaceVariant,
-                inactiveContentColor = colorScheme.onSurfaceVariant,
-                selectedContentColor = selectionColors.content,
-                focusedContentColor = selectionColors.focusedContent,
-                focusedSelectedContentColor = selectionColors.focusedContent,
-                disabledContentColor = colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
-                disabledInactiveContentColor = colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
-                disabledSelectedContentColor = selectionColors.content.copy(alpha = 0.38f),
-            )
-        TabRow(
+        val selectionColors = navigationSelectionColors(MaterialTheme.colorScheme.surface)
+        Row(
             modifier =
                 Modifier
-                    .focusRestorer(focusRequester),
-            selectedTabIndex = selectedTabIndex,
-            separator = { Spacer(modifier = Modifier.width(12.dp)) },
-            indicator = { _, _ -> },
+                    .focusRestorer(focusRequester)
+                    .focusGroup()
+                    .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items.forEachIndexed { index, tab ->
                 NavItemTab(
@@ -101,8 +87,14 @@ fun TopNav(
                         selectedTabIndex = index
                         onSelectedChanged(tab)
                     },
-                    onClick = { onClick(tab) },
-                    colors = tabColors,
+                    onClick = {
+                        if (selectedTabIndex == index) {
+                            onClick(tab)
+                        } else {
+                            selectedTabIndex = index
+                            onSelectedChanged(tab)
+                        }
+                    },
                     selectionColors = selectionColors,
                 )
             }
@@ -110,77 +102,51 @@ fun TopNav(
     }
 }
 
-internal data class NavigationSelectionColors(
-    val focusedBackground: Color,
-    val focusedContent: Color,
-    val background: Color,
-    val content: Color,
-)
-
-private val DarkTabSelection =
-    NavigationSelectionColors(
-        focusedBackground = Color(0xFFADC8F8),
-        focusedContent = Color(0xFF13294B),
-        background = Color(0xFF253550),
-        content = Color(0xFFDCE8FC),
-    )
-
-private val LightTabSelection =
-    NavigationSelectionColors(
-        focusedBackground = Color(0xFF35588F),
-        focusedContent = Color(0xFFF7FAFF),
-        background = Color(0xFFE6EEFB),
-        content = Color(0xFF233B62),
-    )
-
-internal fun navigationSelectionColors(surface: Color): NavigationSelectionColors =
-    if (surface.luminance() < 0.5f) DarkTabSelection else LightTabSelection
-
 @Composable
-private fun TabRowScope.NavItemTab(
+private fun NavItemTab(
     modifier: Modifier = Modifier,
     topNavItem: TopNavItem,
     selected: Boolean,
     onClick: () -> Unit,
     onFocus: () -> Unit,
-    colors: TabColors,
     selectionColors: NavigationSelectionColors,
 ) {
     var focused by remember { mutableStateOf(false) }
-    Tab(
+    val containerColor =
+        when {
+            focused -> selectionColors.focusedBackground
+            selected -> selectionColors.background
+            else -> Color.Transparent
+        }
+    val contentColor =
+        when {
+            focused -> selectionColors.focusedContent
+            selected -> selectionColors.content
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        }
+    Box(
         modifier =
             modifier
-                .padding(horizontal = 8.dp)
-                .onFocusChanged { focused = it.isFocused }
-                .touchClickable(onClick = onClick),
-        selected = selected,
-        onFocus = onFocus,
-        onClick = onClick,
-        colors = colors,
+                .padding(horizontal = 6.dp, vertical = 3.dp)
+                .heightIn(min = 32.dp)
+                .onFocusChanged { state ->
+                    focused = state.isFocused
+                    if (focused) onFocus()
+                }.semantics {
+                    this.selected = selected
+                }.focusable()
+                .clickable(interactionSource = null, indication = null, role = Role.Tab, onClick = onClick)
+                .focusMagnification(focused)
+                .background(containerColor, CircleShape)
+                .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        // 用固定最小高度的 Box 居中文字：直接对 Text 设 height 会把字形顶对齐，
-        // 字体行高与剩余空间不等时文字就偏上，不同字体/字号下表现不一致。
-        Box(
-            modifier =
-                Modifier
-                    .heightIn(min = 32.dp)
-                    .focusMagnification(focused)
-                    .background(
-                        color =
-                            when {
-                                focused -> selectionColors.focusedBackground
-                                selected -> selectionColors.background
-                                else -> Color.Transparent
-                            },
-                        shape = CircleShape,
-                    ).padding(horizontal = 16.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = topNavItem.displayName,
-                style = MaterialTheme.typography.labelLarge,
-            )
-        }
+        Text(
+            text = topNavItem.displayName,
+            color = contentColor,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+        )
     }
 }
 

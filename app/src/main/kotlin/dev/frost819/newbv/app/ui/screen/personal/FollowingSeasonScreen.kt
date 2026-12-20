@@ -40,15 +40,18 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.ListFooterTip
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.app.ui.component.TvLazyVerticalGrid
 import dev.frost819.newbv.app.ui.component.focusSaverItem
+import dev.frost819.newbv.app.ui.component.tvButtonColors
+import dev.frost819.newbv.app.ui.component.tvIconButtonColors
+import dev.frost819.newbv.app.ui.component.tvSelectionColors
 import dev.frost819.newbv.app.ui.component.videocard.SeasonCard
 import dev.frost819.newbv.app.ui.component.videocard.SeasonCardData
 import dev.frost819.newbv.app.ui.navigation.PgcFeatureRoute
 import dev.frost819.newbv.app.viewmodel.personal.PersonalViewModel
 import dev.frost819.newbv.biliapi.entity.season.FollowingSeasonStatus
 import dev.frost819.newbv.biliapi.entity.season.FollowingSeasonType
-import dev.frost819.newbv.core.focus.focusInvertedColors
 import dev.frost819.newbv.core.focus.touchClickable
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -132,6 +135,8 @@ fun FollowingSeasonScreen(
                     IconButton(
                         onClick = { showFilter = true },
                         modifier = Modifier.touchClickable(onClick = { showFilter = true }),
+                        scale = TvControlScale.Button,
+                        colors = tvIconButtonColors(),
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.FilterList,
@@ -275,6 +280,8 @@ private fun FollowingSeasonFilterDialog(
                         androidx.tv.material3.Button(
                             onClick = { onApply(selectedType, selectedStatus) },
                             modifier = Modifier.touchClickable(onClick = { onApply(selectedType, selectedStatus) }),
+                            scale = TvControlScale.Button,
+                            colors = tvButtonColors(),
                         ) {
                             androidx.tv.material3.Text("确定")
                         }
@@ -303,21 +310,8 @@ private fun FilterChip(
                     androidx.compose.foundation.shape
                         .RoundedCornerShape(50),
             ),
-        colors =
-            focusInvertedColors(
-                containerColor =
-                    if (selected) {
-                        androidx.tv.material3.MaterialTheme.colorScheme.primary
-                    } else {
-                        androidx.tv.material3.MaterialTheme.colorScheme.surfaceVariant
-                    },
-                contentColor =
-                    if (selected) {
-                        androidx.tv.material3.MaterialTheme.colorScheme.onPrimary
-                    } else {
-                        androidx.tv.material3.MaterialTheme.colorScheme.onSurface
-                    },
-            ),
+        colors = tvSelectionColors(selected),
+        scale = TvControlScale.Surface,
     ) {
         androidx.tv.material3.Text(
             text = text,

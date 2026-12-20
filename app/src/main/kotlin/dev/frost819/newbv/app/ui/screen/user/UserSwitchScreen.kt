@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.tv.material3.Button
-import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.IconButton
 import androidx.tv.material3.MaterialTheme
@@ -44,8 +43,12 @@ import dev.frost819.newbv.app.ui.component.ContentStateKind
 import dev.frost819.newbv.app.ui.component.ContentStatePanel
 import dev.frost819.newbv.app.ui.component.LoadingTip
 import dev.frost819.newbv.app.ui.component.StateActionButton
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.app.ui.component.focusSaverItem
 import dev.frost819.newbv.app.ui.component.rememberFocusSaver
+import dev.frost819.newbv.app.ui.component.tvButtonColors
+import dev.frost819.newbv.app.ui.component.tvIconButtonColors
+import dev.frost819.newbv.app.ui.component.tvSelectionColors
 import dev.frost819.newbv.app.viewmodel.user.UserSwitchViewModel
 import dev.frost819.newbv.core.focus.touchClickable
 import dev.frost819.newbv.data.db.entity.UserEntity
@@ -174,20 +177,12 @@ private fun UserListItem(
                     .touchClickable(onClick = onClick),
             onClick = onClick,
             colors =
-                ClickableSurfaceDefaults.colors(
-                    containerColor =
-                        if (isCurrentUser) {
-                            MaterialTheme.colorScheme.primaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.surface
-                        },
-                    contentColor =
-                        if (isCurrentUser) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
-                        },
+                tvSelectionColors(
+                    selected = isCurrentUser,
+                    background = MaterialTheme.colorScheme.surface,
+                    content = MaterialTheme.colorScheme.onSurface,
                 ),
+            scale = TvControlScale.Surface,
         ) {
             Row(
                 modifier = Modifier.padding(12.dp),
@@ -231,7 +226,6 @@ private fun UserListItem(
                         Text(
                             text = stringResource(R.string.user_switch_current),
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
                         )
                     }
                 }
@@ -241,6 +235,8 @@ private fun UserListItem(
         IconButton(
             onClick = onDelete,
             modifier = Modifier.touchClickable(onClick = onDelete),
+            scale = TvControlScale.Button,
+            colors = tvIconButtonColors(),
         ) {
             Icon(
                 imageVector = Icons.Default.Delete,
@@ -261,6 +257,8 @@ private fun AddUserButton(
     Button(
         onClick = onClick,
         modifier = modifier.touchClickable(onClick = onClick),
+        scale = TvControlScale.Button,
+        colors = tvButtonColors(),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

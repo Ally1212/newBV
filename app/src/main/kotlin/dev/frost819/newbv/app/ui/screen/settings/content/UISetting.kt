@@ -17,6 +17,7 @@ import androidx.compose.material.icons.rounded.ArrowDropUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,10 +41,11 @@ import dev.frost819.newbv.app.ui.component.settings.OptionDialog
 import dev.frost819.newbv.app.ui.component.settings.SettingListItem
 import dev.frost819.newbv.app.ui.component.settings.SettingSwitchListItem
 import dev.frost819.newbv.app.ui.component.settings.displayName
-import dev.frost819.newbv.app.ui.screen.main.LeftNaviDisplayOrder
 import dev.frost819.newbv.app.ui.screen.main.displayName
+import dev.frost819.newbv.app.ui.screen.main.visibleLeftNaviItems
 import dev.frost819.newbv.app.ui.screen.settings.SettingsMenuNavItem
 import dev.frost819.newbv.data.datastore.HomeTopNavItem
+import dev.frost819.newbv.data.datastore.LeftNaviItem
 import dev.frost819.newbv.data.datastore.PersonalTopNavItem
 import dev.frost819.newbv.data.datastore.Prefs
 import dev.frost819.newbv.data.datastore.ThemeMode
@@ -68,6 +70,10 @@ fun UISetting(modifier: Modifier = Modifier) {
     var showVideoInfo by remember { mutableStateOf(Prefs.showVideoInfo) }
     var showPersistentSeek by remember { mutableStateOf(Prefs.showPersistentSeek) }
     var selectedLeftNavItem by remember { mutableStateOf(Prefs.homeLeftNavItem) }
+    val showUgc by Prefs.showUgcInSidebarFlow.collectAsState()
+    val showPgc by Prefs.showPgcInSidebarFlow.collectAsState()
+    val visibleStartupPages = remember(showUgc, showPgc) { visibleLeftNaviItems(showUgc, showPgc) }
+    val startupPage = selectedLeftNavItem.takeIf(visibleStartupPages::contains) ?: LeftNaviItem.Home
     var selectedFirstHomeTopNavItem by remember { mutableStateOf(Prefs.firstHomeTopNavItem) }
     var selectedFirstPersonalTopNavItem by remember { mutableStateOf(Prefs.firstPersonalTopNavItem) }
     var selectedThemeMode by remember { mutableStateOf(Prefs.themeMode) }
@@ -91,9 +97,37 @@ fun UISetting(modifier: Modifier = Modifier) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item {
+                    SettingSwitchListItem(
+                        title = "侧边栏显示分区",
+                        supportText = "在左侧导航添加分区入口",
+                        checked = showUgc,
+                        onCheckedChange = { enabled ->
+                            Prefs.showUgcInSidebar = enabled
+                            if (!enabled && selectedLeftNavItem == LeftNaviItem.UGC) {
+                                Prefs.homeLeftNavItem = LeftNaviItem.Home
+                                selectedLeftNavItem = LeftNaviItem.Home
+                            }
+                        },
+                    )
+                }
+                item {
+                    SettingSwitchListItem(
+                        title = "侧边栏显示影视",
+                        supportText = "在左侧导航添加影视入口",
+                        checked = showPgc,
+                        onCheckedChange = { enabled ->
+                            Prefs.showPgcInSidebar = enabled
+                            if (!enabled && selectedLeftNavItem == LeftNaviItem.PGC) {
+                                Prefs.homeLeftNavItem = LeftNaviItem.Home
+                                selectedLeftNavItem = LeftNaviItem.Home
+                            }
+                        },
+                    )
+                }
+                item {
                     SettingListItem(
                         title = "启动页",
-                        supportText = "当前：${selectedLeftNavItem.displayName}",
+                        supportText = "当前：${startupPage.displayName}",
                         onClick = { showStartupPageDialog = true },
                     )
                 }
@@ -169,8 +203,8 @@ fun UISetting(modifier: Modifier = Modifier) {
 
     if (showStartupPageDialog) {
         OptionDialog(
-            options = LeftNaviDisplayOrder.toTypedArray(),
-            selectedOption = selectedLeftNavItem,
+            options = visibleStartupPages.toTypedArray(),
+            selectedOption = startupPage,
             onDismiss = { showStartupPageDialog = false },
             onSelect = {
                 Prefs.homeLeftNavItem = it

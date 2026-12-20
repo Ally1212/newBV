@@ -135,6 +135,9 @@ sealed class PlayerState {
     /** 播放结束。 */
     data object Ended : PlayerState()
 
+    /** 完整剧集需要大会员，且没有可继续播放的试看片段。 */
+    data object VipRequired : PlayerState()
+
     /** 发生错误。
      * @param message 错误信息
      */

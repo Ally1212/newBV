@@ -37,7 +37,10 @@ class LeftNaviContentTest {
 
     private var changedItem: LeftNaviItem? = null
 
-    private fun setUpContent() {
+    private fun setUpContent(
+        showUgc: Boolean = false,
+        showPgc: Boolean = false,
+    ) {
         composeRule.setContent {
             dev.frost819.newbv.core.theme.BVTheme {
                 var selected by remember { mutableStateOf<LeftNaviItem?>(LeftNaviItem.Home) }
@@ -50,6 +53,7 @@ class LeftNaviContentTest {
                     onOpenSettings = { selected = null },
                     onFocusToContent = { false },
                     focusSaver = rememberFocusSaver(),
+                    items = visibleLeftNaviItems(showUgc, showPgc),
                 )
             }
         }
@@ -57,7 +61,7 @@ class LeftNaviContentTest {
 
     @Test
     fun everyNavItemHasAccessibleName() {
-        setUpContent()
+        setUpContent(showUgc = true, showPgc = true)
 
         LeftNaviItem.entries.forEach { item ->
             composeRule.onNodeWithContentDescription(item.displayName).assertIsDisplayed()
@@ -67,7 +71,7 @@ class LeftNaviContentTest {
 
     @Test
     fun everyNavItemShowsItsLabel() {
-        setUpContent()
+        setUpContent(showUgc = true, showPgc = true)
 
         LeftNaviItem.entries.forEach { item ->
             composeRule.onNodeWithText(item.displayName, useUnmergedTree = true).assertIsDisplayed()
@@ -117,16 +121,25 @@ class LeftNaviContentTest {
     fun navItemsFollowDisplayOrderFromTopToBottom() {
         setUpContent()
 
+        val labels = listOf("主页", "搜索", "直播", "个人", "设置")
         val tops =
-            LeftNaviDisplayOrder.map { item ->
+            labels.map { label ->
                 composeRule
-                    .onNodeWithContentDescription(item.displayName)
+                    .onNodeWithContentDescription(label)
                     .fetchSemanticsNode()
                     .boundsInRoot.top
             }
 
         assertEquals(tops.sorted(), tops)
-        assertEquals("主页", LeftNaviDisplayOrder.first().displayName)
-        assertEquals("个人", LeftNaviDisplayOrder.last().displayName)
+        composeRule.onNodeWithContentDescription("分区").assertDoesNotExist()
+        composeRule.onNodeWithContentDescription("影视").assertDoesNotExist()
+    }
+
+    @Test
+    fun optionalRailEntriesCanBeEnabledIndependently() {
+        setUpContent(showPgc = true)
+
+        composeRule.onNodeWithContentDescription("影视").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("分区").assertDoesNotExist()
     }
 }

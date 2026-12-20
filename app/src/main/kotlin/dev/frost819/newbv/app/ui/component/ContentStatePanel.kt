@@ -93,7 +93,7 @@ fun StateActionButton(
         modifier = modifier.touchClickable(onClick = onClick),
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.large),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.045f),
+        scale = TvControlScale.Surface,
         colors =
             ClickableSurfaceDefaults.colors(
                 containerColor = selection.background,

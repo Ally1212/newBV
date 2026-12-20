@@ -13,6 +13,8 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.RadioButton
 import androidx.tv.material3.RadioButtonDefaults
 import androidx.tv.material3.Text
+import dev.frost819.newbv.app.ui.component.TvControlScale
+import dev.frost819.newbv.core.focus.TvFocus
 import dev.frost819.newbv.core.focus.touchClickable
 
 /**
@@ -46,15 +48,10 @@ fun SettingsMenuSelectItem(
                 onClick = { },
                 colors =
                     RadioButtonDefaults.colors(
-                        selectedColor =
-                            if (hasFocus) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.primary
-                            },
+                        selectedColor = if (hasFocus) TvFocus.OnBlue else TvFocus.Blue,
                         unselectedColor =
                             if (hasFocus) {
-                                MaterialTheme.colorScheme.primaryContainer
+                                TvFocus.OnBlue.copy(alpha = 0.7f)
                             } else {
                                 MaterialTheme.colorScheme.border
                             },
@@ -63,5 +60,7 @@ fun SettingsMenuSelectItem(
         },
         onClick = onClick,
         selected = selected,
+        colors = settingsListColors(),
+        scale = TvControlScale.List,
     )
 }

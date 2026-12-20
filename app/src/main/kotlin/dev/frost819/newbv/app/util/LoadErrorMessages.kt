@@ -1,5 +1,7 @@
 package dev.frost819.newbv.app.util
 
+import androidx.media3.common.PlaybackException
+import androidx.media3.datasource.HttpDataSource
 import dev.frost819.newbv.biliapi.http.entity.RiskControlException
 import java.io.IOException
 
@@ -18,6 +20,20 @@ fun Throwable.toPlaybackLoadErrorMessage(): String =
         hasCause<RiskControlException>() -> "触发风控限制，请稍后再试"
         hasCause<IOException>() -> "网络异常，请检查网络后重试"
         else -> "视频源加载失败，请稍后重试"
+    }
+
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+internal fun Throwable.isUnavailablePreviewSource(errorCode: Int? = (this as? PlaybackException)?.errorCode): Boolean =
+    when (errorCode) {
+        PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND,
+        PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
+        PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
+        -> true
+        else ->
+            generateSequence(this, Throwable::cause)
+                .take(MAX_CAUSE_DEPTH)
+                .filterIsInstance<HttpDataSource.InvalidResponseCodeException>()
+                .any { it.responseCode in setOf(401, 403, 404, 410) }
     }
 
 /** 自身或原因链中是否存在指定类型的异常（还原被包装过的底层原因）。 */

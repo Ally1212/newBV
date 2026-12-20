@@ -16,7 +16,12 @@ data class PlayData(
     val flac: DashAudio? = null,
     val codec: Map<Int, List<String>> = emptyMap(),
     val needPay: Boolean = false,
+    /** 上游明确限制完整剧集仅大会员观看。 */
+    val vipRequiredForFullPlayback: Boolean = false,
 ) {
+    internal val hasPlayableVideo: Boolean
+        get() = dashVideos.any { video -> video.baseUrl.isNotBlank() || video.backUrl.any(String::isNotBlank) }
+
     companion object {
         fun fromPlayViewUniteReply(playViewUniteReply: PlayViewUniteReply): PlayData {
             val vodInfo = playViewUniteReply.vodInfo
@@ -218,19 +223,27 @@ data class PlayData(
                     }
                 }
 
-            return PlayData(
-                dashVideos = dashVideos,
-                dashAudios = dashAudios,
-                dolby = dolby,
-                flac = null,
-                codec = codecs,
-                needPay = isPreview,
-            )
+            val data =
+                PlayData(
+                    dashVideos = dashVideos,
+                    dashAudios = dashAudios,
+                    dolby = dolby,
+                    codec = codecs,
+                    needPay = isPreview,
+                )
+            val business = pgcPlayViewReply.business
+            val dialog = pgcPlayViewReply.viewInfo.dialog
+            val missingVip = business.vipStatus == 0 && !business.userStatus.payCheck
+            val vipRestricted =
+                (business.episodeInfo.epStatus == PGC_VIP_EPISODE_STATUS.toLong() && missingVip) ||
+                    dialog.type in PGC_VIP_DIALOG_TYPES ||
+                    listOf(dialog.msg, dialog.title.text, dialog.subtitle.text).any(String::isPgcVipDenial)
+            return data.copy(vipRequiredForFullPlayback = vipRestricted && (isPreview || !data.hasPlayableVideo))
         }
 
         fun fromPlayUrlData(playUrlData: dev.frost819.newbv.biliapi.http.entity.video.PlayUrlData): PlayData {
             val hasDash = playUrlData.dash != null
-            val isPreview = !hasDash && playUrlData.durl.isNotEmpty()
+            val isPreview = playUrlData.isPreview != 0 || (!hasDash && playUrlData.durl.isNotEmpty())
 
             val audios = playUrlData.dash?.audio
             val dolbyItem =
@@ -314,8 +327,28 @@ data class PlayData(
             )
         }
 
-        fun fromPlayUrlV2Data(playUrlV2Data: dev.frost819.newbv.biliapi.http.entity.video.PlayUrlV2Data): PlayData =
-            fromPlayUrlData(playUrlV2Data.videoInfo)
+        /** 读取剧集的播放流和大会员限制，不把清晰度权益当作整集限制。 */
+        fun fromPlayUrlV2Data(playUrlV2Data: dev.frost819.newbv.biliapi.http.entity.video.PlayUrlV2Data): PlayData {
+            val videoInfo = playUrlV2Data.videoInfo
+            val business = playUrlV2Data.playViewBusinessInfo
+            val dialog = playUrlV2Data.viewInfo?.dialog
+            val missingVip =
+                business?.userStatus?.vipInfo?.realVip != true &&
+                    business?.userStatus?.payInfo?.payCheck != 1 &&
+                    (videoInfo?.vipStatus ?: 0) == 0 &&
+                    videoInfo?.hasPaid != true
+            val vipEpisode =
+                business?.episodeInfo?.epStatus == PGC_VIP_EPISODE_STATUS || videoInfo?.status == PGC_VIP_EPISODE_STATUS
+            val data = videoInfo?.let(::fromPlayUrlData) ?: PlayData(dashVideos = emptyList(), dashAudios = emptyList())
+            val vipRestricted =
+                (vipEpisode && missingVip) ||
+                    dialog?.type in PGC_VIP_DIALOG_TYPES ||
+                    dialog?.msg?.isPgcVipDenial() == true ||
+                    videoInfo?.message?.isPgcVipDenial() == true
+            return data.copy(vipRequiredForFullPlayback = vipRestricted && (data.needPay || !data.hasPlayableVideo))
+        }
+
+        private val PGC_VIP_DIALOG_TYPES = setOf("vip", "vip_required", "need_vip", "vip_only")
     }
 
     operator fun plus(other: PlayData): PlayData =
@@ -339,6 +372,7 @@ data class PlayData(
                                 .filter { it != "none" }
                     }.toMap(),
             needPay = needPay || other.needPay,
+            vipRequiredForFullPlayback = vipRequiredForFullPlayback || other.vipRequiredForFullPlayback,
         )
 }
 

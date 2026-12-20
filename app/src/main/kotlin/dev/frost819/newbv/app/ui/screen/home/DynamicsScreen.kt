@@ -9,7 +9,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -82,14 +81,6 @@ fun DynamicsScreen(
         enabled = active && state.dynamicHasMore && !state.dynamicLoading && !state.dynamicError,
     ) {
         viewModel.loadDynamic()
-    }
-
-    // 骨架屏期间网格不参与组合，原先靠「footer item 进入可见区域」触发的首次
-    // 加载不再生效，这里显式补一次；已加载过则直接跳过，避免切回时多拉一页。
-    LaunchedEffect(Unit) {
-        if (state.dynamicItems.isEmpty() && !state.dynamicLoading && !state.dynamicError) {
-            viewModel.loadDynamic()
-        }
     }
 
     // 首屏加载用骨架屏替代整屏「加载中…」，出错时仍交给网格内的 footer 显示重试。

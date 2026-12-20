@@ -373,7 +373,7 @@ object NetworkModule {
      * - 创建手动日志
      *
      * 依赖 [CrashHandler]（日志文件读写）。
-     * 由 [dev.frost819.newbv.app.BVApplication] 在应用启动时调用 [HttpServer.start] 启动。
+     * 仅在日志查看器请求时创建，按需调用 [HttpServer.start]。
      */
     @Provides
     @Singleton

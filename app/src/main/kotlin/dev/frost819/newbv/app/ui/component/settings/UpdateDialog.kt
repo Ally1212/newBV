@@ -35,6 +35,9 @@ import dev.frost819.newbv.BuildConfig
 import dev.frost819.newbv.app.network.GithubApi
 import dev.frost819.newbv.app.network.entity.GithubRelease
 import dev.frost819.newbv.app.ui.component.ScrollableText
+import dev.frost819.newbv.app.ui.component.TvControlScale
+import dev.frost819.newbv.app.ui.component.tvButtonColors
+import dev.frost819.newbv.app.ui.component.tvOutlinedButtonColors
 import dev.frost819.newbv.app.util.CacheManager
 import dev.frost819.newbv.core.focus.touchClickable
 import dev.frost819.newbv.core.log.Loggers
@@ -300,6 +303,8 @@ fun UpdateDialog(
                         Button(
                             onClick = startUpdate,
                             modifier = Modifier.touchClickable(onClick = startUpdate),
+                            scale = TvControlScale.Button,
+                            colors = tvButtonColors(),
                         ) {
                             Text(text = "立即更新")
                         }
@@ -309,6 +314,8 @@ fun UpdateDialog(
                         Button(
                             onClick = retryInstall,
                             modifier = Modifier.touchClickable(onClick = retryInstall),
+                            scale = TvControlScale.Button,
+                            colors = tvButtonColors(),
                         ) {
                             Text(text = "重试")
                         }
@@ -318,6 +325,8 @@ fun UpdateDialog(
                         Button(
                             onClick = checkUpdate,
                             modifier = Modifier.touchClickable(onClick = checkUpdate),
+                            scale = TvControlScale.Button,
+                            colors = tvButtonColors(),
                         ) {
                             Text(text = "再试一次")
                         }
@@ -344,6 +353,8 @@ fun UpdateDialog(
                                 onHideDialog()
                             }
                         }),
+                    scale = TvControlScale.Button,
+                    colors = tvOutlinedButtonColors(),
                 ) {
                     Text(
                         text =

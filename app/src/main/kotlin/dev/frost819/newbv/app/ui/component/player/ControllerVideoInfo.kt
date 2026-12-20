@@ -57,10 +57,12 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import dev.frost819.newbv.R
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.app.ui.state.player.SeekerState
 import dev.frost819.newbv.app.util.VideoShotImageCache
 import dev.frost819.newbv.app.util.formatHourMinSec
 import dev.frost819.newbv.biliapi.entity.video.VideoShot
+import dev.frost819.newbv.core.focus.TvFocus
 import dev.frost819.newbv.core.focus.touchClickable
 import dev.frost819.newbv.core.theme.BVTheme
 import kotlinx.coroutines.delay
@@ -335,7 +337,7 @@ fun ControllerVideoInfoBottom(
                     .border(
                         width = 1.dp,
                         color =
-                            MaterialTheme.colorScheme.border.copy(
+                            TvFocus.Blue.copy(
                                 alpha = if (isSeekFocused) 1f else 0f,
                             ),
                         shape =
@@ -482,6 +484,7 @@ fun ControllerVideoInfoBottom(
                             ),
                         onClick = item.action,
                         shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.small),
+                        scale = TvControlScale.Surface,
                     ) {
                         Icon(
                             painter = painterResource(id = item.icon),

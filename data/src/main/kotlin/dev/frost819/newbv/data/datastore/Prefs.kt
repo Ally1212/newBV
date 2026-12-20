@@ -392,6 +392,12 @@ object Prefs {
         restore = { LeftNaviItem.fromOrdinal(it) },
     )
 
+    /** 在左侧栏显示分区，默认关闭。 */
+    var showUgcInSidebar by pref(PrefKeys.showUgcInSidebar, false)
+
+    /** 在左侧栏显示影视，默认关闭。 */
+    var showPgcInSidebar by pref(PrefKeys.showPgcInSidebar, false)
+
     /**
      * 首页置顶 Tab。
      *
@@ -435,22 +441,23 @@ object Prefs {
     // ===== Flow 属性（用于 Compose collectAsState 实时观察） =====
 
     /** 主题模式 Flow（实时响应设置变更）。 */
-    val themeModeFlow: StateFlow<ThemeMode>
-        get() =
-            (delegateMap[PrefKeys.themeMode] as? PrefDelegate<ThemeMode, Int>)
-                ?.flow
-                ?.map { ThemeMode.fromOrdinal(it as? Int ?: 0) }
-                ?.stateIn(scope, SharingStarted.Eagerly, ThemeMode.FollowSystem)
-                ?: MutableStateFlow(ThemeMode.FollowSystem)
+    val themeModeFlow: StateFlow<ThemeMode> by lazy {
+        stateFlow(PrefKeys.themeMode).map(ThemeMode::fromOrdinal).stateIn(scope, SharingStarted.Eagerly, themeMode)
+    }
 
     /** Density Flow（实时响应设置变更）。 */
     val densityFlow: StateFlow<Float>
-        get() =
-            (delegateMap[PrefKeys.density] as? PrefDelegate<Float, Float>)
-                ?.flow
-                ?.map { it as? Float ?: 2f }
-                ?.stateIn(scope, SharingStarted.Eagerly, 2f)
-                ?: MutableStateFlow(2f)
+        get() = stateFlow(PrefKeys.density)
+
+    /** 左侧栏分区入口可见性。 */
+    val showUgcInSidebarFlow: StateFlow<Boolean>
+        get() = stateFlow(PrefKeys.showUgcInSidebar)
+
+    /** 左侧栏影视入口可见性。 */
+    val showPgcInSidebarFlow: StateFlow<Boolean>
+        get() = stateFlow(PrefKeys.showPgcInSidebar)
+
+    private fun <T> stateFlow(key: Preferences.Key<T>): StateFlow<T> = checkNotNull(flowOf(key)) as StateFlow<T>
 
     // ===== 初始化 =====
 

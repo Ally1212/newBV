@@ -67,7 +67,9 @@ import dev.frost819.newbv.app.ui.component.ContentStatePanel
 import dev.frost819.newbv.app.ui.component.ListFooterTip
 import dev.frost819.newbv.app.ui.component.LoadingTip
 import dev.frost819.newbv.app.ui.component.RetryButton
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.app.ui.component.player.playerCustomShortcutKeyInterceptor
+import dev.frost819.newbv.app.ui.component.tvSelectionColors
 import dev.frost819.newbv.app.util.ToastUtils
 import dev.frost819.newbv.app.util.formatCommentTime
 import dev.frost819.newbv.app.viewmodel.comment.CommentListState
@@ -77,6 +79,7 @@ import dev.frost819.newbv.app.viewmodel.comment.CommentUiState
 import dev.frost819.newbv.app.viewmodel.comment.CommentViewModel
 import dev.frost819.newbv.app.viewmodel.comment.ReplyListState
 import dev.frost819.newbv.biliapi.entity.comment.Comment
+import dev.frost819.newbv.core.focus.TvFocus
 import dev.frost819.newbv.core.focus.isDpadDown
 import dev.frost819.newbv.core.focus.isDpadLeft
 import dev.frost819.newbv.core.focus.isDpadRight
@@ -562,11 +565,12 @@ internal fun CommentCard(
                                                 border =
                                                     androidx.compose.foundation.BorderStroke(
                                                         2.dp,
-                                                        MaterialTheme.colorScheme.border,
+                                                        TvFocus.Blue,
                                                     ),
                                                 shape = MaterialTheme.shapes.small,
                                             ),
                                     ),
+                                scale = TvControlScale.Surface,
                             ) {
                                 AsyncImage(
                                     model = url,
@@ -672,33 +676,16 @@ private fun SortButton(
         modifier = Modifier.touchClickable(onClick = { onClick(sort) }),
         onClick = { onClick(sort) },
         shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.small),
-        colors =
-            ClickableSurfaceDefaults.colors(
-                containerColor =
-                    if (sort ==
-                        selected
-                    ) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    },
-                contentColor =
-                    if (sort ==
-                        selected
-                    ) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-            ),
+        colors = tvSelectionColors(sort == selected),
         border =
             ClickableSurfaceDefaults.border(
                 focusedBorder =
                     Border(
-                        border = androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.border),
+                        border = androidx.compose.foundation.BorderStroke(2.dp, TvFocus.Blue),
                         shape = MaterialTheme.shapes.small,
                     ),
             ),
+        scale = TvControlScale.Surface,
     ) {
         Text(sort.displayName, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
     }
@@ -725,6 +712,7 @@ private fun DialogActionButton(
                 containerColor = Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
+        scale = TvControlScale.Surface,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),

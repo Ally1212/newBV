@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -36,10 +35,13 @@ import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
-import androidx.tv.material3.Tab
-import androidx.tv.material3.TabRow
 import androidx.tv.material3.Text
+import dev.frost819.newbv.app.ui.component.TopNav
+import dev.frost819.newbv.app.ui.component.TopNavItem
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.app.ui.component.TvLazyVerticalGrid
+import dev.frost819.newbv.app.ui.component.tvSelectionColors
+import dev.frost819.newbv.core.focus.TvFocus
 import dev.frost819.newbv.core.focus.focusInvertedColors
 import dev.frost819.newbv.core.focus.touchClickable
 
@@ -74,16 +76,8 @@ fun EpisodeListButton(
                 .touchClickable(onClick = onClick),
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.small),
-        colors =
-            focusInvertedColors(
-                containerColor =
-                    if (isCurrent) {
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    },
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            ),
+        colors = tvSelectionColors(isCurrent),
+        scale = TvControlScale.Surface,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             if (played != 0 && duration > 0) {
@@ -94,7 +88,7 @@ fun EpisodeListButton(
                             .align(Alignment.BottomStart)
                             .fillMaxHeight()
                             .fillMaxWidth(ratio)
-                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                            .background(TvFocus.Blue.copy(alpha = 0.25f)),
                 )
             }
             Text(
@@ -129,6 +123,7 @@ fun EpisodeGridButton(onClick: () -> Unit) {
                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ),
+        scale = TvControlScale.Surface,
     ) {
         Icon(
             imageVector = Icons.Outlined.Apps,
@@ -144,7 +139,7 @@ fun EpisodeGridButton(onClick: () -> Unit) {
 /**
  * 分 P / 分集分页网格弹窗。
  *
- * 使用 [TabRow] 按 [pageSize] 分页，每页两列网格。可通过 [keyOf] 为网格项提供
+ * 使用 [TopNav] 按 [pageSize] 分页，每页两列网格。可通过 [keyOf] 为网格项提供
  * 稳定 key，避免列表复用错位。分集数较少（单页）时不显示 Tab。
  *
  * @param title 弹窗标题；为 `null` 时不显示标题行。
@@ -177,7 +172,6 @@ fun <T> EpisodeListDialog(
     val pageCount = (entries.size + pageSize - 1) / pageSize
     var selectedTab by remember { mutableStateOf(0) }
     val dialogFocusRequester = remember { FocusRequester() }
-    val tabFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
         runCatching { dialogFocusRequester.requestFocus() }
@@ -211,43 +205,17 @@ fun <T> EpisodeListDialog(
                     )
                 }
                 if (pageCount > 1) {
-                    TabRow(
-                        modifier =
-                            Modifier
-                                .focusRestorer(tabFocusRequester)
-                                .fillMaxWidth(),
-                        selectedTabIndex = selectedTab,
-                    ) {
-                        repeat(pageCount) { index ->
+                    val pages =
+                        List(pageCount) { index ->
                             val start = index * pageSize + 1
                             val end = minOf((index + 1) * pageSize, entries.size)
-                            Tab(
-                                selected = selectedTab == index,
-                                onFocus = { selectedTab = index },
-                                onClick = { selectedTab = index },
-                                modifier =
-                                    (
-                                        if (index == selectedTab) {
-                                            Modifier.focusRequester(tabFocusRequester)
-                                        } else {
-                                            Modifier
-                                        }
-                                    ).touchClickable(onClick = { selectedTab = index }),
-                            ) {
-                                Text(
-                                    modifier = Modifier.padding(vertical = 8.dp),
-                                    text = tabLabelOf(start, end),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color =
-                                        if (selectedTab == index) {
-                                            MaterialTheme.colorScheme.border
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        },
-                                )
-                            }
+                            EpisodePageTab(index, tabLabelOf(start, end))
                         }
-                    }
+                    TopNav(
+                        items = pages,
+                        selectedIndex = selectedTab,
+                        onSelectedChanged = { selectedTab = (it as EpisodePageTab).index },
+                    )
                 }
                 val start = (selectedTab * pageSize).coerceAtMost(entries.size)
                 val end = minOf(start + pageSize, entries.size)
@@ -275,3 +243,8 @@ fun <T> EpisodeListDialog(
         }
     }
 }
+
+private data class EpisodePageTab(
+    val index: Int,
+    override val displayName: String,
+) : TopNavItem

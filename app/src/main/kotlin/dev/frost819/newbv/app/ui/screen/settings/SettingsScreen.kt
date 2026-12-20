@@ -34,6 +34,7 @@ import androidx.tv.material3.ListItem
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import dev.frost819.newbv.app.ui.component.FocusSaver
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.app.ui.component.focusSaverItem
 import dev.frost819.newbv.app.ui.component.rememberFocusSaver
 import dev.frost819.newbv.app.ui.component.settings.settingsListColors
@@ -281,6 +282,7 @@ private fun SettingsMenuButton(
                 style = MaterialTheme.typography.titleMedium,
             )
         },
+        scale = TvControlScale.List,
     )
 }
 

@@ -55,7 +55,9 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import dev.frost819.newbv.R
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.app.ui.component.navigationSelectionColors
+import dev.frost819.newbv.app.ui.component.tvIconButtonColors
 import dev.frost819.newbv.core.focus.isConfirm
 import dev.frost819.newbv.core.focus.touchClickable
 import dev.frost819.newbv.core.interaction.InputMethod
@@ -148,7 +150,7 @@ fun SmallVideoCard(
                         onLongClick = if (hasAnyAction) ({ showActions = true }) else null,
                     ),
             shape = CardDefaults.shape(shape),
-            scale = CardDefaults.scale(focusedScale = 1.025f),
+            scale = TvControlScale.Card,
             border =
                 CardDefaults.border(
                     focusedBorder =
@@ -192,6 +194,8 @@ fun SmallVideoCard(
                                             action()
                                         }
                                     }),
+                            scale = TvControlScale.Button,
+                            colors = tvIconButtonColors(),
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.remove_from_list),
@@ -230,6 +234,8 @@ fun SmallVideoCard(
                                         }
                                     })
                                 },
+                            scale = TvControlScale.Button,
+                            colors = tvIconButtonColors(),
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.add_to_list),
@@ -268,6 +274,8 @@ fun SmallVideoCard(
                                         }
                                     })
                                 },
+                            scale = TvControlScale.Button,
+                            colors = tvIconButtonColors(),
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.info_24px),
@@ -309,6 +317,8 @@ fun SmallVideoCard(
                                         }
                                     })
                                 },
+                            scale = TvControlScale.Button,
+                            colors = tvIconButtonColors(),
                         ) {
                             Icon(
                                 painter = painterResource(id = R.drawable.contact_page_24px),

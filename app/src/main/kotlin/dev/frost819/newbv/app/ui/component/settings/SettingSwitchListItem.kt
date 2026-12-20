@@ -18,6 +18,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Switch
 import androidx.tv.material3.SwitchDefaults
 import androidx.tv.material3.Text
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.core.focus.touchClickable
 
 /**
@@ -80,5 +81,7 @@ fun SettingSwitchListItem(
             onCheckedChange(switchChecked)
         },
         selected = hasFocus,
+        colors = settingsListColors(),
+        scale = TvControlScale.List,
     )
 }

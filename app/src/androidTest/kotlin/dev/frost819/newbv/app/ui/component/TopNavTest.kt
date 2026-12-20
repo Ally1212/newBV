@@ -27,12 +27,14 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import com.google.common.truth.Truth.assertThat
+import dev.frost819.newbv.core.focus.TvFocus
 import dev.frost819.newbv.core.theme.BVTheme
 import dev.frost819.newbv.core.theme.ThemeMode
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.atomic.AtomicReference
+import kotlin.math.abs
 
 /** [TopNav] 的焦点、选中与点击回调测试。 */
 @OptIn(ExperimentalTestApi::class)
@@ -85,13 +87,43 @@ class TopNavTest {
     @Test
     @SdkSuppress(minSdkVersion = 26)
     fun darkTheme_keepsBlueSelectionAfterFocusLeaves() {
-        verifySelectionColors(ThemeMode.Dark, Color(0xFFADC8F8), Color(0xFF253550))
+        verifySelectionColors(ThemeMode.Dark, TvFocus.Blue, Color(0xFF253550))
     }
 
     @Test
     @SdkSuppress(minSdkVersion = 26)
     fun lightTheme_keepsBlueSelectionAfterFocusLeaves() {
-        verifySelectionColors(ThemeMode.Light, Color(0xFF35588F), Color(0xFFE6EEFB))
+        verifySelectionColors(ThemeMode.Light, TvFocus.Blue, Color(0xFFE6EEFB))
+    }
+
+    @Test
+    @SdkSuppress(minSdkVersion = 26)
+    fun focusedFirstTabHasTwoUnclippedRoundedEnds() {
+        composeRule.setContent {
+            BVTheme(themeMode = ThemeMode.Light) {
+                TopNav(items = items, modifier = Modifier.testTag("tab-row"))
+            }
+        }
+        composeRule.onNodeWithText("推荐").requestFocus().assertIsFocused()
+
+        val pixels = composeRule.onNodeWithTag("tab-row").captureToImage().toPixelMap()
+        val spans =
+            (0 until pixels.height).mapNotNull { row ->
+                val matching =
+                    (0 until pixels.width).filter { column ->
+                        pixels[column, row].toArgb() ==
+                            TvFocus.Blue.toArgb()
+                    }
+                if (matching.isEmpty()) null else matching.first()..matching.last()
+            }
+        val middle = spans[spans.size / 2]
+        for (shoulder in listOf(spans[2], spans[spans.lastIndex - 2])) {
+            val leftInset = shoulder.first - middle.first
+            val rightInset = middle.last - shoulder.last
+            assertThat(leftInset).isAtLeast(5)
+            assertThat(rightInset).isAtLeast(5)
+            assertThat(abs(leftInset - rightInset)).isAtMost(2)
+        }
     }
 
     private fun verifySelectionColors(

@@ -8,6 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
@@ -162,6 +163,18 @@ class PrefsTest {
     fun `default homeLeftNavItem is Home`() {
         assertThat(Prefs.homeLeftNavItem).isEqualTo(LeftNaviItem.Home)
     }
+
+    @Test
+    fun `optional sidebar entries default off and persist independently`() =
+        runBlocking {
+            assertThat(Prefs.showUgcInSidebarFlow.value).isFalse()
+            assertThat(Prefs.showPgcInSidebarFlow.value).isFalse()
+            Prefs.showPgcInSidebar = true
+            awaitAsyncWrite()
+            assertThat(Prefs.showUgcInSidebarFlow.value).isFalse()
+            assertThat(Prefs.showPgcInSidebarFlow.value).isTrue()
+            assertThat(dataStore.data.first()[PrefKeys.showPgcInSidebar]).isTrue()
+        }
 
     @Test
     fun `default firstHomeTopNavItem is Recommend`() {

@@ -1,6 +1,5 @@
 package dev.frost819.newbv.app.ui.screen.pgc
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
@@ -67,9 +65,11 @@ import dev.frost819.newbv.app.ui.component.ContentStatePanel
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.LoadingTip
 import dev.frost819.newbv.app.ui.component.RetryButton
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.app.ui.component.dialog.EpisodeGridButton
 import dev.frost819.newbv.app.ui.component.dialog.EpisodeListDialog
 import dev.frost819.newbv.app.ui.component.rememberFocusSaver
+import dev.frost819.newbv.app.ui.component.tvSelectionColors
 import dev.frost819.newbv.app.ui.navigation.PgcFeatureRoute
 import dev.frost819.newbv.app.ui.navigation.VideoPlayerRoute
 import dev.frost819.newbv.app.ui.navigation.withSignedInAccount
@@ -79,6 +79,7 @@ import dev.frost819.newbv.app.viewmodel.pgc.SeasonDetailUiState
 import dev.frost819.newbv.app.viewmodel.pgc.SeasonDetailViewModel
 import dev.frost819.newbv.biliapi.entity.video.season.Episode
 import dev.frost819.newbv.biliapi.entity.video.season.SeasonDetail
+import dev.frost819.newbv.core.focus.TvFocus
 import dev.frost819.newbv.core.focus.focusInvertedColors
 import dev.frost819.newbv.core.focus.touchClickable
 
@@ -309,11 +310,12 @@ private fun SeasonInfoHeader(
                             border =
                                 androidx.compose.foundation.BorderStroke(
                                     3.dp,
-                                    MaterialTheme.colorScheme.border,
+                                    TvFocus.Blue,
                                 ),
                             shape = MaterialTheme.shapes.large,
                         ),
                 ),
+            scale = TvControlScale.Card,
         ) {
             AsyncImage(
                 modifier = Modifier.fillMaxSize(),
@@ -381,7 +383,6 @@ private fun SeasonInfoHeader(
                     text = if (isFollowing) "已追番" else "追番",
                     icon = if (isFollowing) Icons.Rounded.Star else Icons.Outlined.StarBorder,
                     highlighted = isFollowing,
-                    accentColor = MaterialTheme.colorScheme.secondary,
                     onClick = onToggleFollow,
                     modifier =
                         Modifier
@@ -398,42 +399,15 @@ private fun SeasonActionButton(
     text: String,
     icon: ImageVector,
     highlighted: Boolean,
-    accentColor: Color = MaterialTheme.colorScheme.primary,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        modifier =
-            modifier
-                .clip(MaterialTheme.shapes.small)
-                .then(
-                    if (highlighted) {
-                        Modifier.border(
-                            2.dp,
-                            MaterialTheme.colorScheme.border,
-                            MaterialTheme.shapes.small,
-                        )
-                    } else {
-                        Modifier
-                    },
-                ).touchClickable(onClick = onClick),
+        modifier = modifier.touchClickable(onClick = onClick),
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.small),
-        colors =
-            focusInvertedColors(
-                containerColor =
-                    if (highlighted) {
-                        accentColor.copy(alpha = 0.2f)
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    },
-                contentColor =
-                    if (highlighted) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-            ),
+        colors = tvSelectionColors(highlighted),
+        scale = TvControlScale.Surface,
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -492,7 +466,7 @@ private fun SeasonEpisodeRow(
                         modifier = Modifier.touchClickable(onClick = { onClick(lastEpisode) }),
                         shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.small),
                         // 不做聚焦放大：否则会盖住左侧的网格列表按钮
-                        scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
+                        scale = TvControlScale.Surface,
                         colors =
                             focusInvertedColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -580,15 +554,12 @@ private fun EpisodeCard(
                             border =
                                 androidx.compose.foundation.BorderStroke(
                                     3.dp,
-                                    if (isLastWatched) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.border
-                                    },
+                                    TvFocus.Blue,
                                 ),
                             shape = MaterialTheme.shapes.large,
                         ),
                 ),
+            scale = TvControlScale.Card,
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 AsyncImage(
@@ -606,7 +577,7 @@ private fun EpisodeCard(
                         shape = RoundedCornerShape(4.dp),
                         colors =
                             SurfaceDefaults.colors(
-                                containerColor = MaterialTheme.colorScheme.primary,
+                                containerColor = TvFocus.Blue,
                                 contentColor = Color.White,
                             ),
                     ) {
@@ -692,35 +663,11 @@ private fun SeasonChip(
             modifier
                 .focusRequester(focusSaver.focusRequesterFor(chipKey))
                 .onFocusChanged { if (it.hasFocus) focusSaver.saveFocusedKey(chipKey) }
-                .clip(MaterialTheme.shapes.small)
-                .then(
-                    if (isCurrent) {
-                        Modifier.border(
-                            2.dp,
-                            MaterialTheme.colorScheme.border,
-                            MaterialTheme.shapes.small,
-                        )
-                    } else {
-                        Modifier
-                    },
-                ).touchClickable(onClick = onClick),
+                .touchClickable(onClick = onClick),
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(shape = MaterialTheme.shapes.small),
-        colors =
-            focusInvertedColors(
-                containerColor =
-                    if (isCurrent) {
-                        MaterialTheme.colorScheme.secondaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.surfaceVariant
-                    },
-                contentColor =
-                    if (isCurrent) {
-                        MaterialTheme.colorScheme.onSecondaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-            ),
+        colors = tvSelectionColors(isCurrent),
+        scale = TvControlScale.Surface,
     ) {
         Text(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),

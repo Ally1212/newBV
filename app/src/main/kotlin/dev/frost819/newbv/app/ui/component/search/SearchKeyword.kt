@@ -5,6 +5,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.tv.material3.DenseListItem
 import androidx.tv.material3.Text
+import dev.frost819.newbv.app.ui.component.TvControlScale
 
 /**
  * 搜索关键词列表项。
@@ -34,5 +35,6 @@ fun SearchKeyword(
             )
         },
         trailingContent = trailingIcon,
+        scale = TvControlScale.List,
     )
 }

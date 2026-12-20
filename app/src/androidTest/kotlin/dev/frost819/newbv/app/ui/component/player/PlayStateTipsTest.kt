@@ -15,7 +15,7 @@ import androidx.tv.material3.MaterialTheme as TvMaterialTheme
 /**
  * [PlayStateTips] 的插桩测试。
  *
- * 验证暂停 / 缓冲 / 错误三态显示逻辑及优先级。
+ * 验证暂停 / 缓冲 / 错误 / 会员提示及优先级。
  */
 @RunWith(AndroidJUnit4::class)
 class PlayStateTipsTest {
@@ -26,6 +26,7 @@ class PlayStateTipsTest {
         isPlaying: Boolean,
         isBuffering: Boolean,
         errorMessage: String? = null,
+        requiresVip: Boolean = false,
     ) {
         composeRule.setContent {
             TvMaterialTheme {
@@ -34,6 +35,7 @@ class PlayStateTipsTest {
                         isPlaying = isPlaying,
                         isBuffering = isBuffering,
                         errorMessage = errorMessage,
+                        requiresVip = requiresVip,
                     )
                 }
             }
@@ -72,6 +74,7 @@ class PlayStateTipsTest {
         )
 
         composeRule.onNodeWithText("错误信息：网络连接失败").assertIsDisplayed()
+        composeRule.onNodeWithText("我需要开通大会员").assertDoesNotExist()
     }
 
     @Test
@@ -87,6 +90,14 @@ class PlayStateTipsTest {
         setContent(isPlaying = true, isBuffering = false)
 
         composeRule.onNodeWithText("缓冲中...").assertDoesNotExist()
+        composeRule.onNodeWithText("播放错误").assertDoesNotExist()
+    }
+
+    @Test
+    fun vipRequirementDoesNotAppearAsPlaybackError() {
+        setContent(isPlaying = false, isBuffering = false, requiresVip = true)
+
+        composeRule.onNodeWithText("我需要开通大会员").assertIsDisplayed()
         composeRule.onNodeWithText("播放错误").assertDoesNotExist()
     }
 }

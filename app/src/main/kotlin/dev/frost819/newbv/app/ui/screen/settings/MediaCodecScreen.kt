@@ -41,6 +41,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.ListItem
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.app.util.CodecInfoData
 import dev.frost819.newbv.app.util.CodecMedia
 import dev.frost819.newbv.app.util.CodecMode
@@ -195,6 +196,7 @@ private fun MediaCodecListItems(
                         )
                     }
                 },
+                scale = TvControlScale.List,
             )
         }
     }
@@ -327,6 +329,7 @@ private fun MediaCodecDetailItem(
         supportingContent = { Text(text = text) },
         selected = false,
         onClick = {},
+        scale = TvControlScale.List,
     )
 }
 

@@ -25,9 +25,11 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.ListFooterTip
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.app.ui.component.TvLazyVerticalGrid
 import dev.frost819.newbv.app.ui.component.VIDEO_GRID_COLUMNS
 import dev.frost819.newbv.app.ui.component.focusSaverItem
+import dev.frost819.newbv.app.ui.component.tvSelectionColors
 import dev.frost819.newbv.app.ui.component.videocard.SmallVideoCard
 import dev.frost819.newbv.app.ui.component.videocard.VideoCardData
 import dev.frost819.newbv.app.ui.navigation.UserSpaceRoute
@@ -37,7 +39,6 @@ import dev.frost819.newbv.app.util.formatHourMinSec
 import dev.frost819.newbv.app.viewmodel.common.CollectWatchLaterEffects
 import dev.frost819.newbv.app.viewmodel.common.WatchLaterViewModel
 import dev.frost819.newbv.app.viewmodel.personal.PersonalViewModel
-import dev.frost819.newbv.core.focus.focusInvertedColors
 import dev.frost819.newbv.core.focus.touchClickable
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -120,20 +121,12 @@ fun FavoriteScreen(
                                         .RoundedCornerShape(50),
                             ),
                         colors =
-                            focusInvertedColors(
-                                containerColor =
-                                    if (state.currentFolderId == folder.id) {
-                                        androidx.tv.material3.MaterialTheme.colorScheme.primary
-                                    } else {
-                                        androidx.tv.material3.MaterialTheme.colorScheme.surface
-                                    },
-                                contentColor =
-                                    if (state.currentFolderId == folder.id) {
-                                        androidx.tv.material3.MaterialTheme.colorScheme.onPrimary
-                                    } else {
-                                        androidx.tv.material3.MaterialTheme.colorScheme.onSurface
-                                    },
+                            tvSelectionColors(
+                                selected = state.currentFolderId == folder.id,
+                                background = androidx.tv.material3.MaterialTheme.colorScheme.surface,
+                                content = androidx.tv.material3.MaterialTheme.colorScheme.onSurface,
                             ),
+                        scale = TvControlScale.Surface,
                     ) {
                         androidx.tv.material3.Text(
                             text = "${folder.title} (${folder.mediaCount})",

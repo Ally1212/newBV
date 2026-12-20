@@ -567,6 +567,7 @@ fun VideoPlayerController(
                 isPlaying = uiState.playerState == PlayerState.Playing,
                 isBuffering = uiState.isBuffering,
                 errorMessage = uiState.playerState.errorMessage,
+                requiresVip = uiState.playerState == PlayerState.VipRequired,
             )
 
             // 手势提示（亮度/音量/倍速反馈）

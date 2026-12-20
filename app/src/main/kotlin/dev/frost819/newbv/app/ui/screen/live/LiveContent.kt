@@ -56,6 +56,7 @@ import dev.frost819.newbv.app.ui.component.ListFooterTip
 import dev.frost819.newbv.app.ui.component.LoadingTip
 import dev.frost819.newbv.app.ui.component.RetryButton
 import dev.frost819.newbv.app.ui.component.SignInPrompt
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.app.ui.component.TvLazyVerticalGrid
 import dev.frost819.newbv.app.ui.component.focusSaverItem
 import dev.frost819.newbv.app.ui.component.livecard.LiveRoomCard
@@ -65,6 +66,7 @@ import dev.frost819.newbv.app.ui.navigation.LivePlayerRoute
 import dev.frost819.newbv.app.ui.navigation.LoginRoute
 import dev.frost819.newbv.app.viewmodel.live.LiveHomeViewModel
 import dev.frost819.newbv.biliapi.http.entity.live.LiveAreaParent
+import dev.frost819.newbv.core.focus.TvFocus
 import dev.frost819.newbv.core.focus.touchClickable
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -295,6 +297,7 @@ private fun FollowHeader(
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 ),
+            scale = TvControlScale.Surface,
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -359,7 +362,7 @@ private fun AreaSection(
  * 固定宽度 100dp，高度 100dp，上方居中显示分区图标，下方显示名称。
  */
 @Composable
-private fun AreaMiniCard(
+internal fun AreaMiniCard(
     modifier: Modifier = Modifier,
     area: LiveAreaParent,
     onClick: () -> Unit,
@@ -371,14 +374,20 @@ private fun AreaMiniCard(
                 .size(100.dp)
                 .touchClickable(onClick = onClick),
         shape = CardDefaults.shape(MaterialTheme.shapes.medium),
+        colors =
+            CardDefaults.colors(
+                focusedContainerColor = TvFocus.Blue,
+                focusedContentColor = TvFocus.OnBlue,
+            ),
         border =
             CardDefaults.border(
                 focusedBorder =
                     Border(
-                        border = androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.border),
+                        border = androidx.compose.foundation.BorderStroke(2.dp, TvFocus.Blue),
                         shape = MaterialTheme.shapes.medium,
                     ),
             ),
+        scale = TvControlScale.Card,
     ) {
         Column(
             modifier =
@@ -410,7 +419,6 @@ private fun AreaMiniCard(
             Text(
                 text = area.name,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

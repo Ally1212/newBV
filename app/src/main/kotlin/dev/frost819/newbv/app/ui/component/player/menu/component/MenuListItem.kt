@@ -30,6 +30,8 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import dev.frost819.newbv.app.ui.component.TvControlScale
+import dev.frost819.newbv.app.ui.component.navigationSelectionColors
 import dev.frost819.newbv.core.focus.touchClickable
 
 /**
@@ -68,6 +70,7 @@ fun MenuListItem(
         label = "MenuListItem width [$text]",
     )
 
+    val selection = navigationSelectionColors(MaterialTheme.colorScheme.surface)
     Surface(
         modifier =
             modifier
@@ -80,11 +83,13 @@ fun MenuListItem(
             ClickableSurfaceDefaults.colors(
                 containerColor =
                     if (selected) {
-                        MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.4f)
+                        selection.background
                     } else {
                         Color.Transparent
                     },
+                contentColor = if (selected) selection.content else MaterialTheme.colorScheme.onSurface,
             ),
+        scale = TvControlScale.Surface,
     ) {
         Box {
             Row(

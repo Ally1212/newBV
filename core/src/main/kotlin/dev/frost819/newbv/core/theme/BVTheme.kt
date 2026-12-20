@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.tv.material3.SurfaceDefaults
+import dev.frost819.newbv.core.focus.TvFocus
 import androidx.compose.material3.MaterialTheme as CommonMaterialTheme
 import androidx.compose.material3.Surface as CommonSurface
 import androidx.compose.material3.darkColorScheme as commonDark
@@ -70,6 +71,8 @@ fun BVTheme(
                 onSurface = BVColors.DarkOnSurface,
                 surfaceVariant = BVColors.DarkSurfaceVariant,
                 onSurfaceVariant = BVColors.DarkOnSurfaceVariant,
+                inverseSurface = TvFocus.Blue,
+                inverseOnSurface = TvFocus.OnBlue,
                 border = BVColors.DarkBorder,
             )
         } else {
@@ -90,6 +93,8 @@ fun BVTheme(
                 onSurface = BVColors.LightOnSurface,
                 surfaceVariant = BVColors.LightSurfaceVariant,
                 onSurfaceVariant = BVColors.LightOnSurfaceVariant,
+                inverseSurface = TvFocus.Blue,
+                inverseOnSurface = TvFocus.OnBlue,
                 border = BVColors.LightBorder,
             )
         }

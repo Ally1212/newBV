@@ -33,8 +33,11 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.OutlinedButton
 import androidx.tv.material3.Switch
 import androidx.tv.material3.Text
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.app.ui.component.settings.SettingListItem
 import dev.frost819.newbv.app.ui.component.settings.SettingsMenuSelectItem
+import dev.frost819.newbv.app.ui.component.tvButtonColors
+import dev.frost819.newbv.app.ui.component.tvOutlinedButtonColors
 import dev.frost819.newbv.app.ui.screen.settings.SettingsMenuNavItem
 import dev.frost819.newbv.app.util.CacheManager
 import dev.frost819.newbv.core.focus.touchClickable
@@ -287,6 +290,8 @@ private fun ConfirmClearDialog(
             Button(
                 onClick = onConfirm,
                 modifier = Modifier.touchClickable(onClick = onConfirm),
+                scale = TvControlScale.Button,
+                colors = tvButtonColors(),
             ) {
                 Text(text = "确定")
             }
@@ -295,6 +300,8 @@ private fun ConfirmClearDialog(
             OutlinedButton(
                 onClick = onDismiss,
                 modifier = Modifier.touchClickable(onClick = onDismiss),
+                scale = TvControlScale.Button,
+                colors = tvOutlinedButtonColors(),
             ) {
                 Text(text = "取消")
             }

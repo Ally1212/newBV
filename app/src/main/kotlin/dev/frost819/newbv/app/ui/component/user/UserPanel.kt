@@ -30,6 +30,8 @@ import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import dev.frost819.newbv.R
 import dev.frost819.newbv.app.data.AccountUiState
+import dev.frost819.newbv.app.ui.component.TvControlScale
+import dev.frost819.newbv.app.ui.component.tvButtonColors
 import dev.frost819.newbv.app.viewmodel.user.UserViewModel
 import dev.frost819.newbv.core.focus.touchClickable
 
@@ -146,6 +148,8 @@ private fun UserPanelContent(
                 Button(
                     onClick = onToggleIncognito,
                     modifier = Modifier.touchClickable(onClick = onToggleIncognito),
+                    scale = TvControlScale.Button,
+                    colors = tvButtonColors(),
                 ) {
                     Text(
                         text =
@@ -156,6 +160,8 @@ private fun UserPanelContent(
                 Button(
                     onClick = onGoUserSwitch,
                     modifier = Modifier.touchClickable(onClick = onGoUserSwitch),
+                    scale = TvControlScale.Button,
+                    colors = tvButtonColors(),
                 ) {
                     Text(text = stringResource(R.string.user_panel_account))
                 }
@@ -163,6 +169,8 @@ private fun UserPanelContent(
                     Button(
                         onClick = onGoFollowList,
                         modifier = Modifier.touchClickable(onClick = onGoFollowList),
+                        scale = TvControlScale.Button,
+                        colors = tvButtonColors(),
                     ) {
                         Text(text = "关注列表")
                     }

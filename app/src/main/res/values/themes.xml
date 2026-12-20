@@ -3,10 +3,10 @@
     <style name="Theme.NewBV.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/launch_screen_background</item>
         <item name="postSplashScreenTheme">@style/Theme.NewBV</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/launch_mascot</item>
+        <item name="windowSplashScreenAnimatedIcon">@android:color/transparent</item>
     </style>
 
     <style name="Theme.NewBV" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowBackground">@color/launch_screen_background</item>
     </style>
 </resources>

@@ -2,6 +2,7 @@ package dev.frost819.newbv.biliapi.repositories
 
 import com.google.common.truth.Truth.assertThat
 import dev.frost819.newbv.biliapi.entity.ApiType
+import dev.frost819.newbv.biliapi.entity.PgcVipRequiredException
 import dev.frost819.newbv.biliapi.entity.video.HeartbeatVideoType
 import dev.frost819.newbv.biliapi.http.BiliHttpApi
 import dev.frost819.newbv.biliapi.http.entity.BiliResponse
@@ -23,6 +24,7 @@ import io.mockk.coVerify
 import io.mockk.mockkObject
 import io.mockk.unmockkObject
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Disabled
@@ -258,6 +260,84 @@ class VideoPlayRepositoryUnitTest {
                 )
             }
         }
+
+    @Test
+    fun `Web preserves the trial stream and marks the member episode`() =
+        runTest {
+            val trial = fakePlayUrlDataWithDurlOnly().copy(status = 13, isPreview = 1)
+            mockPgcPlayResponse(BiliResponse(code = 0, message = "success", data = PlayUrlV2Data(videoInfo = trial)))
+
+            val result = repository.getPgcPlayData(AID, CID, EPID, preferApiType = ApiType.Web)
+
+            assertThat(result.needPay).isTrue()
+            assertThat(result.vipRequiredForFullPlayback).isTrue()
+            assertThat(result.dashVideos).isNotEmpty()
+        }
+
+    @Test
+    fun `Web membership dialog without video returns typed denial`() =
+        runTest {
+            mockPgcPlayResponse(
+                Json.decodeFromString(
+                    """{"code":0,"message":"success","result":{"view_info":{"dialog":{"type":"vip","msg":"需要开通大会员"}}}}""",
+                ),
+            )
+
+            assertThrows<PgcVipRequiredException> {
+                repository.getPgcPlayData(
+                    AID,
+                    CID,
+                    EPID,
+                    preferApiType = ApiType.Web,
+                )
+            }
+        }
+
+    @Test
+    fun `Web does not treat a generic restriction as VIP`() =
+        runTest {
+            mockPgcPlayResponse(BiliResponse(code = -10403, message = "抱歉您所在地区不可观看"))
+
+            assertThrows<IllegalStateException> {
+                repository.getPgcPlayData(
+                    AID,
+                    CID,
+                    EPID,
+                    preferApiType = ApiType.Web,
+                )
+            }
+        }
+
+    @Test
+    fun `Web full stream remains playable for entitled accounts`() =
+        runTest {
+            val full = fakePlayUrlDataWithDash().copy(status = 13, vipStatus = 1)
+            mockPgcPlayResponse(BiliResponse(code = 0, message = "success", data = PlayUrlV2Data(videoInfo = full)))
+
+            val result = repository.getPgcPlayData(AID, CID, EPID, preferApiType = ApiType.Web)
+
+            assertThat(result.needPay).isFalse()
+            assertThat(result.vipRequiredForFullPlayback).isFalse()
+            assertThat(result.dashVideos).isNotEmpty()
+        }
+
+    private fun mockPgcPlayResponse(response: BiliResponse<PlayUrlV2Data>) {
+        coEvery {
+            BiliHttpApi.getPgcVideoPlayUrlV2(
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+                any(),
+            )
+        } returns response
+    }
 
     // ------------------------------------------------------------------
     // getPgcPlayData - App (channel is null, stub is null)

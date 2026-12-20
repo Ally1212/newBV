@@ -18,6 +18,7 @@ import dev.frost819.newbv.app.util.PlayerConstants
 import dev.frost819.newbv.app.util.VideoCapabilityProvider
 import dev.frost819.newbv.biliapi.entity.DashAudio
 import dev.frost819.newbv.biliapi.entity.DashVideo
+import dev.frost819.newbv.biliapi.entity.PgcVipRequiredException
 import dev.frost819.newbv.biliapi.entity.PlayData
 import dev.frost819.newbv.biliapi.entity.user.Author
 import dev.frost819.newbv.biliapi.entity.video.Dimension
@@ -747,6 +748,54 @@ class PlayerViewModelTest {
 
             assertThat(viewModel.uiState.value.isBuffering).isTrue()
         }
+
+    @Test
+    fun `denied episode shows membership prompt instead of playback error`() =
+        runTest(testDispatcher) {
+            updateUiState { it.copy(aid = 1L, cid = 2L, epid = 3, fromSeason = true, isBuffering = true) }
+            coEvery { videoPlayRepository.getPgcPlayData(any(), any(), any(), any(), any()) } throws
+                PgcVipRequiredException()
+
+            viewModel.uiState.test {
+                assertThat(awaitItem().isBuffering).isTrue()
+                viewModel.loadVideoWithResources()
+                val denied = awaitItem()
+                assertThat(denied.playerState).isEqualTo(PlayerState.VipRequired)
+                assertThat(denied.isBuffering).isFalse()
+            }
+        }
+
+    @Test
+    fun `VIP preview end survives pause and never auto advances`() =
+        runTest(testDispatcher) {
+            setPlayData(vipPreview())
+            updateUiState { it.copy(showPreviewTip = true) }
+            val listener = getVideoPlayerListener()
+            viewModel.uiEffect.test {
+                listener.onEnd()
+                listener.onPause()
+                advanceUntilIdle()
+                expectNoEvents()
+            }
+            assertThat(viewModel.uiState.value.playerState).isEqualTo(PlayerState.VipRequired)
+            assertThat(viewModel.uiState.value.showPreviewTip).isFalse()
+        }
+
+    @Test
+    fun `network timeout during VIP preview is a real playback error`() =
+        runTest(testDispatcher) {
+            setPlayData(vipPreview())
+            getVideoPlayerListener().onError(java.net.SocketTimeoutException())
+            assertThat(viewModel.uiState.value.playerState).isInstanceOf(PlayerState.Error::class.java)
+        }
+
+    private fun vipPreview() =
+        PlayData(
+            dashVideos = listOf(dashVideo(64, 7, "avc1.640034")),
+            dashAudios = emptyList(),
+            needPay = true,
+            vipRequiredForFullPlayback = true,
+        )
 
     @Test
     fun `onEnd sets PlayerState Ended and emits PlayEnded effect`() =

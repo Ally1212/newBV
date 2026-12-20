@@ -19,6 +19,7 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.core.focus.touchClickable
 
 private val keyboardKeys =
@@ -127,6 +128,7 @@ private fun SoftKeyboardKey(
                 focusedContainerColor = MaterialTheme.colorScheme.inverseSurface,
                 pressedContainerColor = MaterialTheme.colorScheme.inverseSurface,
             ),
+        scale = TvControlScale.Surface,
     ) {
         Box(
             modifier = Modifier.width(38.dp).height(height),
@@ -155,6 +157,7 @@ private fun SoftKeyboardButton(
                 focusedContainerColor = MaterialTheme.colorScheme.inverseSurface,
                 pressedContainerColor = MaterialTheme.colorScheme.inverseSurface,
             ),
+        scale = TvControlScale.Surface,
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),

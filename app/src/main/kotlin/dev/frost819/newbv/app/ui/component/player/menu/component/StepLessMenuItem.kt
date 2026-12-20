@@ -20,6 +20,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Surface
+import dev.frost819.newbv.app.ui.component.TvControlScale
 import dev.frost819.newbv.core.focus.touchClickable
 
 /**
@@ -85,6 +86,7 @@ fun StepLessMenuItem(
             Surface(
                 modifier = Modifier.touchClickable(onClick = increment),
                 onClick = increment,
+                scale = TvControlScale.Surface,
             ) {
                 Icon(imageVector = Icons.Rounded.ArrowDropUp, contentDescription = "增加")
             }
@@ -116,6 +118,7 @@ fun StepLessMenuItem(
             Surface(
                 modifier = Modifier.touchClickable(onClick = decrement),
                 onClick = decrement,
+                scale = TvControlScale.Surface,
             ) {
                 Icon(imageVector = Icons.Rounded.ArrowDropDown, contentDescription = "减少")
             }
